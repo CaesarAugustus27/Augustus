@@ -1,11 +1,10 @@
 package org.octavius.report.configuration
 
+import io.github.octaviusframework.client.DataResult
+import io.github.octaviusframework.client.OctaviusClient
+import io.github.octaviusframework.driver.util.reflection.toDataMap
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
-import io.github.octaviusframework.client.OctaviusClient
-import io.github.octaviusframework.client.DataResult
-import io.github.octaviusframework.driver.util.reflection.toDataMap
-import io.github.octaviusframework.driver.type.withPgType
 import org.octavius.dialog.ErrorDialogConfig
 import org.octavius.dialog.GlobalDialogManager
 
@@ -13,7 +12,7 @@ class ReportConfigurationManager : KoinComponent {
 
     val db: OctaviusClient by inject()
     fun saveConfiguration(configuration: ReportConfiguration): Boolean {
-        val flatValueMap = configuration.toDataMap("id") + ("sort_order" to configuration.sortOrder.withPgType("sort_configuration", "public", true))
+        val flatValueMap = configuration.toDataMap("id")
         val result = db.insertInto("report_configurations")
             .values(flatValueMap).onConflict {
                 onColumns("name", "report_name")
