@@ -133,7 +133,7 @@ private suspend fun flush(): Int {
         // zatkałoby kolejkę za nią.
         if (response.ok as Boolean) {
             val body = response.json().unsafeCast<Promise<dynamic>>().await()
-            toast(item.tabId as Int, body.message as String, body.saved as Boolean)
+            toast(item.tabId as Int, body.message as String, body.saved as Boolean, body.typeGuessed == true)
         } else {
             toast(item.tabId as Int, "aplikacja odpowiedziała ${response.status}, nic nie zostało zapisane", false)
         }
@@ -164,11 +164,12 @@ private fun jsonPost(body: String): dynamic {
 }
 
 // Karta, z której przyszła zmiana, mogła zostać zamknięta, zanim kolejka doszła do niej.
-private fun toast(tabId: Int, text: String, saved: Boolean) {
+private fun toast(tabId: Int, text: String, saved: Boolean, warning: Boolean = false) {
     val message: dynamic = js("({})")
     message.action = "showAugustusToast"
     message.text = text
     message.saved = saved
+    message.warning = warning
     chrome.tabs.sendMessage(tabId, message) { ignoreLastError() }
 }
 

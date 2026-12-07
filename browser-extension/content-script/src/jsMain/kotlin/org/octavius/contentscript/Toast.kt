@@ -8,10 +8,11 @@ private const val CONTAINER_ID = "augustus-toasts"
 
 /**
  * Komunikat w rogu strony, bez przechodzenia do popupu. Przy wywalaniu całej strony do kosza
- * przychodzi ich kilkadziesiąt naraz, więc układają się jeden nad drugim; te o niezapisanych
- * przeniesieniach wiszą dłużej, bo to na nie trzeba zareagować.
+ * przychodzi ich kilkadziesiąt naraz, więc układają się jeden nad drugim. Te o niezapisanych
+ * przeniesieniach i ostrzeżenia ([warning]: zapisane, ale coś trzeba sprawdzić) wiszą dłużej, bo to
+ * na nie trzeba zareagować.
  */
-fun showToast(text: String, saved: Boolean) {
+fun showToast(text: String, saved: Boolean, warning: Boolean = false) {
     val container = document.getElementById(CONTAINER_ID) as? HTMLElement
         ?: (document.createElement("div") as HTMLElement).also {
             it.id = CONTAINER_ID
@@ -23,8 +24,12 @@ fun showToast(text: String, saved: Boolean) {
     val toast = document.createElement("div") as HTMLElement
     toast.textContent = "Augustus: $text"
     toast.style.cssText = "padding:8px 12px;border-radius:6px;font:13px/1.4 sans-serif;color:#fff;" +
-        "box-shadow:0 2px 6px rgba(0,0,0,.3);background:" + (if (saved) "#2e7d32" else "#c62828")
+        "box-shadow:0 2px 6px rgba(0,0,0,.3);background:" + when {
+            !saved -> "#c62828"
+            warning -> "#b26a00"
+            else -> "#2e7d32"
+        }
     container.appendChild(toast)
 
-    window.setTimeout({ toast.remove() }, if (saved) 3000 else 10000)
+    window.setTimeout({ toast.remove() }, if (saved && !warning) 3000 else 10000)
 }

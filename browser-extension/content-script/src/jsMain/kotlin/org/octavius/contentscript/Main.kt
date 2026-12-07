@@ -21,6 +21,8 @@ fun main() {
         showSteamStoreSummaries()
     }
 
+    val finderTypes = novelUpdatesFinderTypes()
+
     val availableParsers: List<Parser<*>> = listOf(
         MangaUpdatesParser,
         NovelUpdatesParser
@@ -59,12 +61,12 @@ fun main() {
 
             // Tło wtyczki podsłuchało przeniesienie serii na liście lektur i pyta, co to za seria.
             // null, gdy serii nie ma na tej stronie - tło da wtedy znać, że nic nie wysłało.
-            "describeNovelUpdatesListMove" -> {
-                val move = NovelUpdatesParser.listMove(message.sid as String, message.listId as Int)
+            "describeNovelUpdatesListMove" -> GlobalScope.launch {
+                val move = NovelUpdatesParser.listMove(message.sid as String, message.listId as Int, finderTypes.await())
                 sendResponse(move?.let { Json.encodeToString(it) })
             }
 
-            "showAugustusToast" -> showToast(message.text as String, message.saved as Boolean)
+            "showAugustusToast" -> showToast(message.text as String, message.saved as Boolean, message.warning == true)
         }
         true
     }

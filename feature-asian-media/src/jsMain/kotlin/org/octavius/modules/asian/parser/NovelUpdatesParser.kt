@@ -10,17 +10,38 @@ import org.octavius.domain.asian.SourceSite
 import org.octavius.modules.asian.model.AsianPublicationData
 import org.octavius.modules.asian.model.ExternalId
 import org.octavius.modules.asian.model.NovelUpdatesListMove
+import org.w3c.dom.Document
 import org.w3c.dom.Element
 import org.w3c.dom.HTMLElement
 import org.w3c.dom.HTMLInputElement
+import org.w3c.dom.ParentNode
 import org.w3c.dom.asList
 import org.w3c.dom.get
+import org.w3c.dom.url.URL
+
+/**
+ * Wiersz wyniku series findera. [lastRelease] to data ostatniego wydania jako `YYYYMMDD`, `null` przy
+ * serii bez wydań.
+ */
+class NovelUpdatesFinderRow(val sid: String, val lastRelease: String?)
 
 /**
  * Parser do wyciągania danych ze strony NovelUpdates.
  * Używa selektorów CSS do znalezienia odpowiednich elementów.
  */
 object NovelUpdatesParser : Parser<AsianPublicationData> {
+
+    /** Tyle wierszy ma pełna strona wyniku series findera. */
+    const val FINDER_PAGE_SIZE = 25
+
+    private const val FINDER_ROW = ".search_main_box_nu"
+
+    // Identyfikatory typów w filtrze findera (parametr `nt`).
+    private val finderTypeIds = mapOf(
+        PublicationType.WebNovel to 2444,
+        PublicationType.LightNovel to 2443,
+        PublicationType.PublishedNovel to 26874
+    )
 
     override val moduleId: String = AsianPublicationData.MODULE_ID
 
@@ -79,16 +100,16 @@ object NovelUpdatesParser : Parser<AsianPublicationData> {
 
     /**
      * Opisuje serię, którą użytkownik właśnie przeniósł na liście lektur, z tego, co widać na bieżącej
-     * stronie: wiersza w series finderze, strony serii albo wiersza na stronie listy. `null`, gdy tej
-     * serii na stronie nie ma.
+     * stronie: wiersza w series finderze, strony serii albo wiersza na stronie listy. Wiersz findera nie
+     * pokazuje typu, więc ten przychodzi z [finderTypes]. `null`, gdy tej serii na stronie nie ma.
      */
-    fun listMove(sid: String, listId: Int): NovelUpdatesListMove? {
-        val finderRow = document.getElementById("sid$sid")?.closest(".search_main_box_nu")
+    fun listMove(sid: String, listId: Int, finderTypes: Map<String, PublicationType>): NovelUpdatesListMove? {
+        val finderRow = document.getElementById("sid$sid")?.closest(FINDER_ROW)
         if (finderRow != null) {
             val title = finderRow.querySelector(".search_title a")?.textContent?.trim() ?: return null
             val org = finderRow.querySelectorAll("span").asList()
                 .firstNotNullOfOrNull { Regex("^org([a-z]{2})$").find((it as Element).className)?.groupValues?.get(1) }
-            return NovelUpdatesListMove(sid, listId, title, org)
+            return NovelUpdatesListMove(sid, listId, title, org, finderTypes[sid])
         }
 
         if ((document.querySelector("#mypostid") as? HTMLInputElement)?.value == sid) {
@@ -103,6 +124,40 @@ object NovelUpdatesParser : Parser<AsianPublicationData> {
         if (!listTitle.isNullOrEmpty()) return NovelUpdatesListMove(sid, listId, listTitle)
 
         return null
+    }
+
+    fun isFinderPage(url: String): Boolean = "novelupdates.com/series-finder/" in url
+
+    /** Wiersze wyniku series findera: bieżącej strony albo pobranej odpowiedzi. */
+    fun finderRows(root: ParentNode): List<NovelUpdatesFinderRow> =
+        root.querySelectorAll(FINDER_ROW).asList().mapNotNull { node ->
+            val row = node as Element
+            val sid = row.querySelector("span[id^=sid]")?.id?.removePrefix("sid") ?: return@mapNotNull null
+            // Data w wierszu jest jako MM-DD-YYYY, a seria bez wydań ma zamiast niej N/A.
+            val date = row.querySelector(".search_stats")?.textContent?.let { Regex("""(\d\d)-(\d\d)-(\d{4})""").find(it) }
+            NovelUpdatesFinderRow(sid, date?.destructured?.let { (month, day, year) -> "$year$month$day" })
+        }
+
+    /**
+     * Wiersze z pobranej strony findera albo `null`, gdy odpowiedź jest pusta, a nie mówi „No results”:
+     * tak wygląda zdławione zapytanie.
+     */
+    fun finderResults(page: Document): List<NovelUpdatesFinderRow>? =
+        finderRows(page).takeIf { it.isNotEmpty() || page.body?.textContent?.contains("No results") == true }
+
+    /**
+     * Adres strony [page] findera z filtrami bieżącej strony, zawężonymi do typu [type] i do serii wydanych
+     * ostatnio najwcześniej w dniu [from] (`YYYYMMDD`), rosnąco po tej dacie.
+     */
+    fun finderTypeQuery(type: PublicationType, from: String, page: Int): String {
+        val url = URL(document.URL)
+        url.searchParams.set("nt", finderTypeIds.getValue(type).toString())
+        url.searchParams.set("dt", "${from.substring(4, 6)}/${from.substring(6, 8)}/${from.substring(0, 4)}")
+        url.searchParams.set("mdt", "min")
+        url.searchParams.set("sort", "sdate")
+        url.searchParams.set("order", "asc")
+        url.searchParams.set("pg", page.toString())
+        return url.href
     }
 
     private fun seriesPageType(): PublicationType? =

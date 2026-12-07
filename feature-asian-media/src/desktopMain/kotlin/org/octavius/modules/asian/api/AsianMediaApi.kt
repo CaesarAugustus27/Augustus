@@ -252,10 +252,13 @@ class AsianMediaApi : ApiModule, KoinComponent {
                     val row = result.value
                     val outcome: String = row["result"]
                     val title: String = row["title"]
+                    val addedPublication: Boolean = row["added_publication"]
+                    val typeGuessed = move.type == null && addedPublication
+                    val change = status.toDisplayString() + if (typeGuessed) ", typ nieznany - zapisano jako Web Novel" else ""
                     when (outcome) {
-                        "CREATED" -> NovelUpdatesListMoveResponse(true, "Dodano „$title”: ${status.toDisplayString()}")
-                        "LINKED" -> NovelUpdatesListMoveResponse(true, "Podpięto do „$title”: ${status.toDisplayString()}")
-                        "UPDATED" -> NovelUpdatesListMoveResponse(true, "„$title”: ${status.toDisplayString()}")
+                        "CREATED" -> NovelUpdatesListMoveResponse(true, "Dodano „$title”: $change", typeGuessed)
+                        "LINKED" -> NovelUpdatesListMoveResponse(true, "Podpięto do „$title”: $change", typeGuessed)
+                        "UPDATED" -> NovelUpdatesListMoveResponse(true, "„$title”: $change", typeGuessed)
                         else -> {
                             val candidates: List<String> = row["candidates"]
                             NovelUpdatesListMoveResponse(false, "Nie zapisano, „$title” pasuje do: ${candidates.joinToString(", ") { "„$it”" }}")
@@ -471,6 +474,7 @@ WITH known AS (
                                FROM asian_media.publications p
                                WHERE p.title_id = e.id
                                  AND p.publication_type IN ('LIGHT_NOVEL', 'WEB_NOVEL', 'PUBLISHED_NOVEL'))
+             RETURNING title_id
      ),
      new_sid AS (
          INSERT INTO asian_media.title_external_ids (title_id, site, external_id)
@@ -489,6 +493,7 @@ WITH known AS (
      )
 SELECT d.result,
        coalesce((SELECT t.titles[1] FROM asian_media.titles t WHERE t.id = (SELECT id FROM existing)), @title) AS title,
-       (SELECT array_agg(main_title ORDER BY main_title) FROM candidates)                                       AS candidates
+       (SELECT array_agg(main_title ORDER BY main_title) FROM candidates)                                       AS candidates,
+       EXISTS (SELECT 1 FROM new_publication)                                                                   AS added_publication
 FROM decision d
 """

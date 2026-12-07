@@ -162,6 +162,12 @@ application decides:
 Names are compared without regard to case. NovelUpdates has only novels, so only light, web and published novel
 publications change status, and a title with only a manga gets a new publication.
 
+A new publication takes its type from the page. A row in the series finder doesn't show it, so when a finder page loads,
+the content script asks the finder twice more: with the page's own filters, narrowed to light novels or to published
+novels and to the last release dates on the page. A row found there has that type, and the other rows are web novels.
+When the type stays unknown (a reading list row, a finder row without releases, a failed request), the publication is
+a web novel, and the message about it is yellow.
+
 `novelUpdatesListStatuses` in `AsianMediaApi` maps list ids to statuses, and a list missing from it saves nothing. List ids
 are separate for each NovelUpdates account.
 
