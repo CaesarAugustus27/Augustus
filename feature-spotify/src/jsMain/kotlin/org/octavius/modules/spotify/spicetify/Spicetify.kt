@@ -3,7 +3,7 @@ package org.octavius.modules.spotify.spicetify
 import kotlin.js.Promise
 
 /**
- * Część globalnego `Spicetify`, której używa rozszerzenie. Odtwarzacz, kolejka i zapytania GraphQL to nieudokumentowane
+ * Część globalnego `Spicetify`, której używa rozszerzenie. Odtwarzacz i zapytania GraphQL to nieudokumentowane
  * API klienta Spotify; kształty są takie, jakie zwraca klient.
  */
 external object Spicetify {
@@ -57,13 +57,20 @@ external interface SpicetifyPlayer {
 external interface PlayerState {
     val item: PlayerTrack?
     val context: PlayerContext?
+
+    /**
+     * Następne utwory w kolejności grania, najwyżej 50: najpierw kolejka użytkownika, potem kontekst. Bez filtra
+     * kolejki klienta, więc z wpisami technicznymi i ukrytymi; niegrywalnych nie ma.
+     */
+    val nextItems: Array<PlayerTrack>
+    val previousItems: Array<PlayerTrack>
 }
 
 external interface PlayerContext {
     val uri: String?
 }
 
-/** Utwór odtwarzacza albo kolejki; `metadata` trzyma wykonawców pod `artist_uri`, `artist_uri:1`, `artist_uri:2`, … */
+/** Utwór odtwarzacza; `metadata` trzyma wykonawców pod `artist_uri`, `artist_uri:1`, `artist_uri:2`, … */
 external interface PlayerTrack {
     val uri: String
     val uid: String?
@@ -71,28 +78,23 @@ external interface PlayerTrack {
 }
 
 external interface PlayerApi {
-    /** Okno najwyżej 80 utworów, ucięte na końcu kontekstu. */
-    fun getQueue(): Queue
     fun getEvents(): PlayerEvents
 
-    /** Przeskakuje na wskazany utwór z kolejki (`{uri, uid}`). */
-    fun skipToNext(track: dynamic): Promise<Unit>
-}
-
-external interface Queue {
-    val current: PlayerTrack?
-    val queued: Array<PlayerTrack>
-    val nextUp: Array<PlayerTrack>
+    /**
+     * Przeskakuje na wskazany utwór spośród następnych. W przeciwieństwie do `skipToNext({uri, uid})` nie szuka go w
+     * kopii kolejki klienta, która przy świeżym kontekście nie nadąża za stanem i wtedy kończy się zwykłym `next`.
+     */
+    fun skipTo(track: PlayerTrack): Promise<Unit>
 }
 
 external interface PlayerEvents {
-    fun addListener(type: String, listener: (event: QueueUpdate) -> Unit)
-    fun removeListener(type: String, listener: (event: QueueUpdate) -> Unit)
+    fun addListener(type: String, listener: (event: StateUpdate) -> Unit)
+    fun removeListener(type: String, listener: (event: StateUpdate) -> Unit)
 }
 
-/** Zdarzenie `queue_update`. */
-external interface QueueUpdate {
-    val data: Queue?
+/** Zdarzenie `update` z nowym stanem odtwarzacza; z niego Spicetify ustawia `Player.data` i odpala `songchange`. */
+external interface StateUpdate {
+    val data: PlayerState
 }
 
 external interface SpicetifyLocalStorage {
