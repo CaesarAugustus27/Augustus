@@ -3,11 +3,11 @@ package org.octavius.report.component
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import io.github.octaviusframework.client.OctaviusClient
-import io.github.octaviusframework.client.DataResult
+import io.github.octaviusframework.client.dbResult
+import io.github.octaviusframework.client.getOrElse
 import io.github.octaviusframework.client.query.QueryFragment
 import io.github.octaviusframework.client.query.join
 import org.octavius.report.ReportDataResult
-import org.octavius.report.ReportPaginationState
 import org.octavius.report.configuration.SortDirection
 import org.octavius.report.filter.Filter
 import org.octavius.report.filter.data.FilterData
@@ -20,13 +20,13 @@ import org.octavius.report.filter.data.FilterData
  * - Zarządza paginacją (oblicza całkowitą liczbę elementów)
  * - Łączy różne typy filtrów w spójne klauzule WHERE
  * - Obsługuje globalne wyszukiwanie po wszystkich kolumnach
- * - Wykonuje zapytania przez OctaviusClient, zwracając wynik jako DataResult
+ * - Wykonuje zapytania przez OctaviusClient, zwracając porażkę bazy jako ReportDataResult.Failure
  *
  * Proces pobierania danych:
  * 1. Buduje klauzulę WHERE na podstawie filtrów i wyszukiwania
- * 2. Wykonuje zapytanie COUNT dla paginacji
- * 3. Jeśli są dane, wykonuje zapytanie główne z LIMIT/OFFSET
- * 4. Zwraca wyniki w bezpiecznej otoczce ReportDataResult
+ * 2. Składa zapytanie strony z ORDER BY i LIMIT/OFFSET
+ * 3. Liczy wiersze wszystkich stron jego `toCountQuery()`
+ * 4. Jeśli są dane, wykonuje samo zapytanie strony
  *
  * @param reportStructure Definicja struktury raportu z zapytaniem bazowym i kolumnami.
  */
@@ -56,32 +56,6 @@ class ReportDataManager(
         return listOf(searchFilter, columnFilters).join(" AND ")
     }
 
-    private fun updatePagination(
-        reportState: ReportState,
-        sourceSql: String,
-        filterClause: String,
-        params: Map<String, Any?>
-    ): DataResult<ReportPaginationState> {
-
-        val countResult =
-            db.select("COUNT(*)").fromSubquery(sourceSql).where(filterClause).asResult().fetchField<Long>(params)
-
-        return when (countResult) {
-            is DataResult.Success -> {
-                val totalItems = countResult.value
-                val pageSize = reportState.pagination.pageSize
-                val totalPages = if (totalItems == 0L) 0 else (totalItems + pageSize - 1) / pageSize
-                val newPaginationState = reportState.pagination.copy(totalItems = totalItems, totalPages = totalPages)
-                DataResult.Success(newPaginationState)
-            }
-
-            is DataResult.Failure -> {
-                // Po prostu propagujemy błąd dalej
-                countResult
-            }
-        }
-    }
-
     private fun buildOrderClause(reportState: ReportState): String {
         if (reportState.sortOrder.isEmpty()) return ""
 
@@ -98,40 +72,21 @@ class ReportDataManager(
     }
 
     fun fetchData(reportState: ReportState): ReportDataResult {
-
         val query = reportStructure.queryFragment
-        val params = query.params.toMutableMap()
         val filterClause = buildFilterClause(reportState)
-        params.putAll(filterClause.params)
-        val orderClause = buildOrderClause(reportState)
+        val params = query.params + filterClause.params
+        val pagination = reportState.pagination
 
-        val paginationResult = updatePagination(reportState, query.sql, filterClause.sql, params)
-
-        val newPaginationState = when (paginationResult) {
-            is DataResult.Success -> paginationResult.value
-            is DataResult.Failure -> {
-                return ReportDataResult.Failure(paginationResult.error)
-            }
-        }
-
-        if (newPaginationState.totalItems == 0L) {
-            return ReportDataResult.Success(emptyList(), newPaginationState)
-        }
-
-        val dataResult = db.select("*").fromSubquery(query.sql)
+        val page = db.select("*").fromSubquery(query.sql)
             .where(filterClause.sql) // builder grzecznie nie weźmie pustych wartości
-            .orderBy(orderClause)
-            .page(reportState.pagination.currentPage, reportState.pagination.pageSize)
-            .asResult().fetchObjects<Map<String, Any?>>(params)
+            .orderBy(buildOrderClause(reportState))
+            .page(pagination.currentPage, pagination.pageSize)
 
-        return when (dataResult) {
-            is DataResult.Success -> {
-                ReportDataResult.Success(dataResult.value, newPaginationState)
-            }
-
-            is DataResult.Failure -> {
-                ReportDataResult.Failure(dataResult.error)
-            }
-        }
+        return dbResult {
+            val totalItems = page.toCountQuery().fetchFieldStrict<Long>(params)
+            val totalPages = if (totalItems == 0L) 0 else (totalItems + pagination.pageSize - 1) / pagination.pageSize
+            val rows = if (totalItems == 0L) emptyList() else page.fetchObjects<Map<String, Any?>>(params)
+            ReportDataResult.Success(rows, pagination.copy(totalItems = totalItems, totalPages = totalPages))
+        }.getOrElse { ReportDataResult.Failure(it.error) }
     }
 }

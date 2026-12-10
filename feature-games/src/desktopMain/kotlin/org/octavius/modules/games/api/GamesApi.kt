@@ -2,6 +2,7 @@ package org.octavius.modules.games.api
 
 import io.github.octaviusframework.client.DataResult
 import io.github.octaviusframework.client.OctaviusClient
+import io.github.octaviusframework.client.dbResult
 import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
@@ -41,7 +42,7 @@ class GamesApi : ApiModule, KoinComponent {
                 "name" to name
             )
 
-            val response = when (val result = db.rawQuery(STEAM_IGNORE_SQL).asResult().fetchRowStrict(params)) {
+            val response = when (val result = dbResult { db.rawQuery(STEAM_IGNORE_SQL).fetchRowStrict(params) }) {
                 is DataResult.Failure -> SteamIgnoreResponse(false, "Błąd bazy: ${result.error.message}")
                 is DataResult.Success -> {
                     val row = result.value

@@ -1,8 +1,6 @@
 package org.octavius.modules.spotify.api
 
-import io.github.octaviusframework.client.DataResult
 import io.github.octaviusframework.client.OctaviusClient
-import io.github.octaviusframework.client.getOrElse
 import io.github.octaviusframework.driver.type.PgStandardType
 import io.github.octaviusframework.driver.type.withPgType
 import org.koin.core.component.KoinComponent
@@ -11,59 +9,58 @@ import org.octavius.modules.spotify.model.Track
 
 /**
  * Opisy utworów wspólne dla kosza i polubionych: `tracks`, `albums`, wykonawcy w `artists` i `track_artists`.
- * Wołane w transakcji dołączają do niej.
+ * Wołane w transakcji dołączają do niej. Porażkę rzucają, więc `dbResult` stoi wokół całej transakcji wołającego.
  */
 object SpotifyCatalog : KoinComponent {
     private val db: OctaviusClient by inject()
 
     /** Zapisuje opisy utworów, które są już w `tracks`, i zwraca, ile ich opisał. Opis utworu spoza tabeli przepada. */
-    fun describe(tracks: List<Track>): DataResult<Int> {
+    fun describe(tracks: List<Track>): Int {
         val albums = tracks.mapNotNull { it.album }.distinctBy { it.uri }
         val credited = tracks.flatMap { it.artists }.distinctBy { it.uri }
         val credits = tracks.flatMap { track -> track.artists.mapIndexed { position, artist -> Triple(track.uri, position, artist.uri) } }
         val trackUris = tracks.map { it.uri }.withPgType(PgStandardType.TEXT_ARRAY)
 
         // Najpierw albumy i wykonawcy, bo utwory i ich wykonawcy się do nich odwołują
-        return db.transactionResult {
-            rawQuery(UPSERT_ALBUMS).asResult().executeUpdate(
+        return db.transaction {
+            rawQuery(UPSERT_ALBUMS).executeUpdate(
                 "uris" to albums.map { it.uri }.withPgType(PgStandardType.TEXT_ARRAY),
                 "names" to albums.map { it.name }.withPgType(PgStandardType.TEXT_ARRAY)
-            ).getOrElse { return@transactionResult it }
-            rawQuery(UPSERT_ARTISTS).asResult().executeUpdate(
+            )
+            rawQuery(UPSERT_ARTISTS).executeUpdate(
                 "uris" to credited.map { it.uri }.withPgType(PgStandardType.TEXT_ARRAY),
                 "names" to credited.map { it.name }.withPgType(PgStandardType.TEXT_ARRAY)
-            ).getOrElse { return@transactionResult it }
-            val described = rawQuery(DESCRIBE_TRACKS).asResult().executeUpdate(
+            )
+            val described = rawQuery(DESCRIBE_TRACKS).executeUpdate(
                 "uris" to trackUris,
                 "titles" to tracks.map { it.title }.withPgType(PgStandardType.TEXT_ARRAY),
                 "albums" to tracks.map { it.album?.uri }.withPgType(PgStandardType.TEXT_ARRAY)
-            ).getOrElse { return@transactionResult it }
-            rawQuery("DELETE FROM spotify.track_artists WHERE track_uri = ANY(@uris)").asResult()
-                .executeUpdate("uris" to trackUris).getOrElse { return@transactionResult it }
-            rawQuery(INSERT_CREDITS).asResult().executeUpdate(
+            )
+            rawQuery("DELETE FROM spotify.track_artists WHERE track_uri = ANY(@uris)").executeUpdate("uris" to trackUris)
+            rawQuery(INSERT_CREDITS).executeUpdate(
                 "tracks" to credits.map { it.first }.withPgType(PgStandardType.TEXT_ARRAY),
                 "positions" to credits.map { it.second }.withPgType(PgStandardType.INT4_ARRAY),
                 "artists" to credits.map { it.third }.withPgType(PgStandardType.TEXT_ARRAY)
-            ).getOrElse { return@transactionResult it }
-            DataResult.Success(described.toInt())
+            )
+            described.toInt()
         }
     }
 
     /** [describe] tylko dla utworów, które w `tracks` nie mają jeszcze opisu. */
-    fun describeMissing(tracks: List<Track>): DataResult<Int> = db.transactionResult {
-        val missing = rawQuery("SELECT uri FROM spotify.tracks WHERE uri = ANY(@uris) AND title IS NULL").asResult()
+    fun describeMissing(tracks: List<Track>): Int = db.transaction {
+        val missing = rawQuery("SELECT uri FROM spotify.tracks WHERE uri = ANY(@uris) AND title IS NULL")
             .fetchFields<String>("uris" to tracks.map { it.uri }.withPgType(PgStandardType.TEXT_ARRAY))
-            .getOrElse { return@transactionResult it }
             .toSet()
         describe(tracks.filter { it.uri in missing })
     }
 
     /** Usuwa utwory spoza kosza i polubionych, potem wykonawców spoza kosza bez utworów i albumy bez utworów. */
-    fun dropOrphans(): DataResult<Unit> = db.transactionResult {
-        // Osobno, bo zapytanie z wykonawcami widziałoby jeszcze track_artists usuwanych utworów
-        rawQuery(DROP_ORPHAN_TRACKS).asResult().executeUpdate().getOrElse { return@transactionResult it }
-        rawQuery(DROP_ORPHAN_ARTISTS_AND_ALBUMS).asResult().executeUpdate().getOrElse { return@transactionResult it }
-        DataResult.Success(Unit)
+    fun dropOrphans() {
+        db.transaction {
+            // Osobno, bo zapytanie z wykonawcami widziałoby jeszcze track_artists usuwanych utworów
+            rawQuery(DROP_ORPHAN_TRACKS).executeUpdate()
+            rawQuery(DROP_ORPHAN_ARTISTS_AND_ALBUMS).executeUpdate()
+        }
     }
 }
 

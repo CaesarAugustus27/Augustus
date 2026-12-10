@@ -10,9 +10,7 @@ import org.octavius.contract.ApiModule
 import io.github.octaviusframework.client.OctaviusClient
 import io.github.octaviusframework.client.DataResult
 import io.github.octaviusframework.client.dbResult
-import io.github.octaviusframework.client.getOrElse
 import io.github.octaviusframework.client.getOrNull
-import io.github.octaviusframework.client.map
 import io.github.octaviusframework.client.onFailure
 import io.github.octaviusframework.client.transaction.TransactionPlan
 import io.github.octaviusframework.driver.type.PgStandardType
@@ -90,19 +88,21 @@ class AsianMediaApi : ApiModule, KoinComponent {
                 return@post
             }
 
-            val result = db.select("v.id", "v.matched_title")
-                .from("""
-                    unnest(@titles) it,
-                    LATERAL (
-                        SELECT title_id as id, title as matched_title
-                        FROM asian_media.title_variants
-                        WHERE title % it
-                        ORDER BY title <-> it ASC
-                        LIMIT 1
-                    ) v
-                """.trimIndent())
-                .limit(1)
-                .asResult().fetchObject<Map<String, Any?>>("titles" to request.titles.withPgType(PgStandardType.TEXT_ARRAY))
+            val result = dbResult {
+                db.select("v.id", "v.matched_title")
+                    .from("""
+                        unnest(@titles) it,
+                        LATERAL (
+                            SELECT title_id as id, title as matched_title
+                            FROM asian_media.title_variants
+                            WHERE title % it
+                            ORDER BY title <-> it ASC
+                            LIMIT 1
+                        ) v
+                    """.trimIndent())
+                    .limit(1)
+                    .fetchObject<Map<String, Any?>>("titles" to request.titles.withPgType(PgStandardType.TEXT_ARRAY))
+            }
 
             when (result) {
                 is DataResult.Failure -> {
@@ -246,7 +246,7 @@ class AsianMediaApi : ApiModule, KoinComponent {
                 "status" to status
             )
 
-            val response = when (val result = db.rawQuery(NOVEL_UPDATES_LIST_MOVE_SQL).asResult().fetchRowStrict(params)) {
+            val response = when (val result = dbResult { db.rawQuery(NOVEL_UPDATES_LIST_MOVE_SQL).fetchRowStrict(params) }) {
                 is DataResult.Failure -> NovelUpdatesListMoveResponse(false, "Błąd bazy: ${result.error.message}")
                 is DataResult.Success -> {
                     val row = result.value
@@ -280,39 +280,38 @@ class AsianMediaApi : ApiModule, KoinComponent {
             val request = call.receive<PublicationLinkRequest>()
             val titles = request.titles.filter { it.isNotBlank() && it.isLatinScript() }
 
-            val result = db.transactionResult {
-                request.externalId?.let { externalId ->
-                    val linkedTo = rawQuery("SELECT title_id FROM asian_media.title_external_ids WHERE site = @site AND external_id = @id")
-                        .asResult().fetchField<Int?>("site" to externalId.site, "id" to externalId.id)
-                        .getOrElse { return@transactionResult it }
-                    if (linkedTo != null && linkedTo != request.titleId) {
-                        return@transactionResult DataResult.Success(
-                            PublicationLinkResponse(false, "Ta seria jest już podpięta do innego tytułu (id $linkedTo), nic nie zmieniono")
-                        )
+            val result = dbResult {
+                db.transaction {
+                    request.externalId?.let { externalId ->
+                        val linkedTo = rawQuery("SELECT title_id FROM asian_media.title_external_ids WHERE site = @site AND external_id = @id")
+                            .fetchField<Int?>("site" to externalId.site, "id" to externalId.id)
+                        if (linkedTo != null && linkedTo != request.titleId) {
+                            return@transaction PublicationLinkResponse(
+                                false, "Ta seria jest już podpięta do innego tytułu (id $linkedTo), nic nie zmieniono"
+                            )
+                        }
+                        if (linkedTo == null) {
+                            rawQuery("INSERT INTO asian_media.title_external_ids (title_id, site, external_id) VALUES (@titleId, @site, @id)")
+                                .executeUpdate("titleId" to request.titleId, "site" to externalId.site, "id" to externalId.id)
+                        }
                     }
-                    if (linkedTo == null) {
-                        rawQuery("INSERT INTO asian_media.title_external_ids (title_id, site, external_id) VALUES (@titleId, @site, @id)")
-                            .asResult().executeUpdate("titleId" to request.titleId, "site" to externalId.site, "id" to externalId.id)
-                            .getOrElse { return@transactionResult it }
-                    }
+
+                    val addedPublication = rawQuery(
+                        """
+                        INSERT INTO asian_media.publications (title_id, publication_type, status, track_progress)
+                        VALUES (@titleId, @type, @status, false)
+                        ON CONFLICT (title_id, publication_type) DO NOTHING
+                        """
+                    ).executeUpdate("titleId" to request.titleId, "type" to request.type, "status" to PublicationStatus.Trash)
+
+                    val addedTitles = appendTitles(request.titleId, titles)
+
+                    val details = listOfNotNull(
+                        "dodano publikację: ${request.type.toDisplayString()}".takeIf { addedPublication > 0 },
+                        "dopisane tytuły: $addedTitles".takeIf { addedTitles > 0 }
+                    )
+                    PublicationLinkResponse(true, (listOf("Podpięto") + details).joinToString(", "))
                 }
-
-                val addedPublication = rawQuery(
-                    """
-                    INSERT INTO asian_media.publications (title_id, publication_type, status, track_progress)
-                    VALUES (@titleId, @type, @status, false)
-                    ON CONFLICT (title_id, publication_type) DO NOTHING
-                    """
-                ).asResult().executeUpdate("titleId" to request.titleId, "type" to request.type, "status" to PublicationStatus.Trash)
-                    .getOrElse { return@transactionResult it }
-
-                val addedTitles = appendTitles(request.titleId, titles).getOrElse { return@transactionResult it }
-
-                val details = listOfNotNull(
-                    "dodano publikację: ${request.type.toDisplayString()}".takeIf { addedPublication > 0 },
-                    "dopisane tytuły: $addedTitles".takeIf { addedTitles > 0 }
-                )
-                DataResult.Success(PublicationLinkResponse(true, (listOf("Podpięto") + details).joinToString(", ")))
             }
 
             when (result) {
@@ -337,29 +336,33 @@ class AsianMediaApi : ApiModule, KoinComponent {
     }
 
     private fun titleByExternalId(externalId: ExternalId): Pair<Int, String>? =
-        db.rawQuery(
-            """
-            SELECT t.id, t.titles[1] AS main_title
-            FROM asian_media.title_external_ids e
-                     JOIN asian_media.titles t ON t.id = e.title_id
-            WHERE e.site = @site
-              AND e.external_id = @id
-            """
-        ).asResult().fetchRow("site" to externalId.site, "id" to externalId.id)
+        dbResult {
+            db.rawQuery(
+                """
+                SELECT t.id, t.titles[1] AS main_title
+                FROM asian_media.title_external_ids e
+                         JOIN asian_media.titles t ON t.id = e.title_id
+                WHERE e.site = @site
+                  AND e.external_id = @id
+                """
+            ).fetchRow("site" to externalId.site, "id" to externalId.id)
+        }
             .onFailure { println("Błąd wyszukiwania po identyfikatorze serii: ${it.message}") }
             .getOrNull()
             ?.let { row -> row.get<Int>("id") to row.get<String>("main_title") }
 
     private fun publicationsOf(titleId: Int): List<PublicationSummary> =
-        db.rawQuery("SELECT publication_type, status FROM asian_media.publications WHERE title_id = @id ORDER BY publication_type")
-            .asResult().fetchRows("id" to titleId)
+        dbResult {
+            db.rawQuery("SELECT publication_type, status FROM asian_media.publications WHERE title_id = @id ORDER BY publication_type")
+                .fetchRows("id" to titleId)
+        }
             .onFailure { println("Błąd odczytu publikacji tytułu $titleId: ${it.message}") }
             .getOrNull().orEmpty()
             .map { row -> PublicationSummary(row["publication_type"], row["status"]) }
 
     /** Zwraca, ile tytułów przybyło; porównanie bez względu na wielkość liter, kolejność podanych zostaje. */
-    private fun appendTitles(titleId: Int, titles: List<String>): DataResult<Int> {
-        if (titles.isEmpty()) return DataResult.Success(0)
+    private fun appendTitles(titleId: Int, titles: List<String>): Int {
+        if (titles.isEmpty()) return 0
         return db.rawQuery(
             """
             UPDATE asian_media.titles t
@@ -377,8 +380,7 @@ class AsianMediaApi : ApiModule, KoinComponent {
               AND missing.titles IS NOT NULL
             RETURNING cardinality(missing.titles)
             """
-        ).asResult().fetchField<Int?>("titleId" to titleId, "titles" to titles.withPgType(PgStandardType.TEXT_ARRAY))
-            .map { it ?: 0 }
+        ).fetchField<Int?>("titleId" to titleId, "titles" to titles.withPgType(PgStandardType.TEXT_ARRAY)) ?: 0
     }
 
     private suspend fun openInForm(titleId: Int) {

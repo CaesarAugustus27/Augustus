@@ -2,6 +2,7 @@ package org.octavius.modules.spotify.api
 
 import io.github.octaviusframework.client.DataResult
 import io.github.octaviusframework.client.OctaviusClient
+import io.github.octaviusframework.client.dbResult
 import io.github.octaviusframework.client.getOrElse
 import io.github.octaviusframework.driver.type.PgStandardType
 import io.github.octaviusframework.driver.type.withPgType
@@ -42,10 +43,10 @@ class TrashApi : ApiModule, KoinComponent {
      */
     private fun Route.contents() {
         get {
-            val tracks = db.rawQuery("SELECT uri FROM spotify.trashed_tracks").asResult()
-                .fetchFields<String>().getOrElse { return@get respondFailure(it) }
-            val artists = db.rawQuery("SELECT uri FROM spotify.artists WHERE trashed_at IS NOT NULL").asResult()
-                .fetchFields<String>().getOrElse { return@get respondFailure(it) }
+            val tracks = dbResult { db.rawQuery("SELECT uri FROM spotify.trashed_tracks").fetchFields<String>() }
+                .getOrElse { return@get respondFailure(it) }
+            val artists = dbResult { db.rawQuery("SELECT uri FROM spotify.artists WHERE trashed_at IS NOT NULL").fetchFields<String>() }
+                .getOrElse { return@get respondFailure(it) }
             call.respond(TrashUris(tracks, artists))
         }
     }
@@ -58,10 +59,12 @@ class TrashApi : ApiModule, KoinComponent {
     private fun Route.sync() {
         post("/sync") {
             val trash = call.receive<TrashUris>()
-            val row = db.rawQuery(SYNC_SQL).asResult().fetchRowStrict(
-                "tracks" to trash.tracks.withPgType(PgStandardType.TEXT_ARRAY),
-                "artists" to trash.artists.withPgType(PgStandardType.TEXT_ARRAY)
-            ).getOrElse { return@post respondFailure(it) }
+            val row = dbResult {
+                db.rawQuery(SYNC_SQL).fetchRowStrict(
+                    "tracks" to trash.tracks.withPgType(PgStandardType.TEXT_ARRAY),
+                    "artists" to trash.artists.withPgType(PgStandardType.TEXT_ARRAY)
+                )
+            }.getOrElse { return@post respondFailure(it) }
             call.respond(TrashSyncResponse(row["added"], row["missing_tracks"], row["missing_artists"]))
         }
     }
@@ -88,13 +91,13 @@ class TrashApi : ApiModule, KoinComponent {
     private fun Route.remove() {
         post("/remove") {
             val uris = call.receive<TrashRemoveRequest>().uris.withPgType(PgStandardType.TEXT_ARRAY)
-            val result = db.transactionResult {
-                val tracks = rawQuery("DELETE FROM spotify.trashed_tracks WHERE uri = ANY(@uris)").asResult()
-                    .executeUpdate("uris" to uris).getOrElse { return@transactionResult it }
-                val artists = rawQuery(UNTRASH_ARTISTS).asResult()
-                    .executeUpdate("uris" to uris).getOrElse { return@transactionResult it }
-                SpotifyCatalog.dropOrphans().getOrElse { return@transactionResult it }
-                DataResult.Success((tracks + artists).toInt())
+            val result = dbResult {
+                db.transaction {
+                    val tracks = rawQuery("DELETE FROM spotify.trashed_tracks WHERE uri = ANY(@uris)").executeUpdate("uris" to uris)
+                    val artists = rawQuery(UNTRASH_ARTISTS).executeUpdate("uris" to uris)
+                    SpotifyCatalog.dropOrphans()
+                    (tracks + artists).toInt()
+                }
             }
             when (result) {
                 is DataResult.Success -> call.respond(TrashRemoveResponse(result.value))
@@ -103,15 +106,16 @@ class TrashApi : ApiModule, KoinComponent {
         }
     }
 
-    private fun describe(descriptions: TrashDescriptions): DataResult<Int> =
-        db.transactionResult {
-            val described = SpotifyCatalog.describe(descriptions.tracks).getOrElse { return@transactionResult it }
-            val named = rawQuery(NAME_ARTISTS).asResult().executeUpdate(
+    private fun describe(descriptions: TrashDescriptions): DataResult<Int> = dbResult {
+        db.transaction {
+            val described = SpotifyCatalog.describe(descriptions.tracks)
+            val named = rawQuery(NAME_ARTISTS).executeUpdate(
                 "uris" to descriptions.artists.map { it.uri }.withPgType(PgStandardType.TEXT_ARRAY),
                 "names" to descriptions.artists.map { it.name }.withPgType(PgStandardType.TEXT_ARRAY)
-            ).getOrElse { return@transactionResult it }
-            DataResult.Success(described + named.toInt())
+            )
+            described + named.toInt()
         }
+    }
 
     private suspend fun RoutingContext.respondFailure(result: DataResult.Failure) =
         call.respond(HttpStatusCode.InternalServerError, "Błąd bazy: ${result.error.message}")

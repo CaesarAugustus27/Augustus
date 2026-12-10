@@ -2,7 +2,7 @@ package org.octavius.modules.spotify.api
 
 import io.github.octaviusframework.client.DataResult
 import io.github.octaviusframework.client.OctaviusClient
-import io.github.octaviusframework.client.getOrElse
+import io.github.octaviusframework.client.dbResult
 import io.github.octaviusframework.driver.type.PgStandardType
 import io.github.octaviusframework.driver.type.withPgType
 import io.ktor.http.*
@@ -39,16 +39,18 @@ class LikedApi : ApiModule, KoinComponent {
             val liked = snapshot.tracks.distinctBy { it.uri }
             val uris = liked.map { it.uri }.withPgType(PgStandardType.TEXT_ARRAY)
 
-            val result = db.transactionResult {
-                rawQuery("INSERT INTO spotify.tracks (uri) SELECT UNNEST(@uris) ON CONFLICT (uri) DO NOTHING").asResult()
-                    .executeUpdate("uris" to uris).getOrElse { return@transactionResult it }
-                val row = rawQuery(SYNC_LIKED).asResult().fetchRowStrict(
-                    "uris" to uris,
-                    "liked_at" to liked.map { it.likedAt }.withPgType(PgStandardType.INT8_ARRAY)
-                ).getOrElse { return@transactionResult it }
-                val described = SpotifyCatalog.describeMissing(snapshot.descriptions).getOrElse { return@transactionResult it }
-                SpotifyCatalog.dropOrphans().getOrElse { return@transactionResult it }
-                DataResult.Success(LikedSyncResponse(row["added"], row["removed"], described))
+            val result = dbResult {
+                db.transaction {
+                    rawQuery("INSERT INTO spotify.tracks (uri) SELECT UNNEST(@uris) ON CONFLICT (uri) DO NOTHING")
+                        .executeUpdate("uris" to uris)
+                    val row = rawQuery(SYNC_LIKED).fetchRowStrict(
+                        "uris" to uris,
+                        "liked_at" to liked.map { it.likedAt }.withPgType(PgStandardType.INT8_ARRAY)
+                    )
+                    val described = SpotifyCatalog.describeMissing(snapshot.descriptions)
+                    SpotifyCatalog.dropOrphans()
+                    LikedSyncResponse(row["added"], row["removed"], described)
+                }
             }
             when (result) {
                 is DataResult.Success -> call.respond(result.value)

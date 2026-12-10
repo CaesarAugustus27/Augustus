@@ -2,6 +2,7 @@ package io.github.octaviusframework.form.database
 
 import io.github.octaviusframework.client.OctaviusClient
 import io.github.octaviusframework.client.DataResult
+import io.github.octaviusframework.client.dbResult
 import io.github.octaviusframework.form.PathResolver
 import io.github.octaviusframework.form.database.localization.FormDatabaseTr
 import io.github.octaviusframework.identifier.CaseConvention
@@ -226,10 +227,12 @@ class DataLoaderBuilder internal constructor(private val db: OctaviusClient) : M
         val joinsStr = topScope.joins.joinToString(" ")
 
         // Assemble the final, single query
-        val query = db.select(*topScope.fieldExpressions.toTypedArray())
-            .from("$mainTable $joinsStr".trim())
-            .where("$mainTableAlias.$idColumn = @id")
-            .asResult().fetchObject<Map<String, Any?>>("id" to id)
+        val query = dbResult {
+            db.select(*topScope.fieldExpressions.toTypedArray())
+                .from("$mainTable $joinsStr".trim())
+                .where("$mainTableAlias.$idColumn = @id")
+                .fetchObject<Map<String, Any?>>("id" to id)
+        }
 
         return when (query) {
             is DataResult.Success -> query.value ?: run {

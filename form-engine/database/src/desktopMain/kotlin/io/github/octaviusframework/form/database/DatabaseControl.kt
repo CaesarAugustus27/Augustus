@@ -2,6 +2,7 @@ package io.github.octaviusframework.form.database
 
 import io.github.octaviusframework.client.DataResult
 import io.github.octaviusframework.client.OctaviusClient
+import io.github.octaviusframework.client.dbResult
 import io.github.octaviusframework.client.query.QueryFragment
 import io.github.octaviusframework.client.query.withParam
 import io.github.octaviusframework.driver.concurrent.OctaviusDispatchers
@@ -73,9 +74,11 @@ class DatabaseControl(
      */
     override suspend fun resolveDisplayText(value: Int): String? = withContext(OctaviusDispatchers.Virtual) {
         // Nullable T on purpose: the row may have disappeared from under the saved id, and with a non-null
-        // type a missing row and NULL throw an exception that .asResult() does not turn into a Failure.
-        val result = db.select(displayColumn).fromSubquery(query.sql).where("$idColumn = @selectedId")
-            .asResult().fetchField<String?>(query.params + ("selectedId" to value))
+        // type a missing row and NULL throw an exception that dbResult does not turn into a Failure.
+        val result = dbResult {
+            db.select(displayColumn).fromSubquery(query.sql).where("$idColumn = @selectedId")
+                .fetchField<String?>(query.params + ("selectedId" to value))
+        }
 
         when (result) {
             is DataResult.Failure -> {
@@ -92,12 +95,14 @@ class DatabaseControl(
             val search = buildSearchFilter(searchQuery)
 
             // Fetch one row more than the page: if it came, there is more to load.
-            val optionsResult = db.select("*").fromSubquery(query.sql)
-                .where(search.sql)
-                .orderBy("$orderBy, $idColumn")
-                .limit(pageSize + 1)
-                .offset(page * pageSize)
-                .asResult().fetchObjects<Map<String, Any?>>(params = query.params + search.params)
+            val optionsResult = dbResult {
+                db.select("*").fromSubquery(query.sql)
+                    .where(search.sql)
+                    .orderBy("$orderBy, $idColumn")
+                    .limit(pageSize + 1)
+                    .offset(page * pageSize)
+                    .fetchObjects<Map<String, Any?>>(params = query.params + search.params)
+            }
 
             when (optionsResult) {
                 is DataResult.Success -> {
