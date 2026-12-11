@@ -66,6 +66,12 @@ fun main() {
                 sendResponse(move?.let { Json.encodeToString(it) })
             }
 
+            // Tło wtyczki podsłuchało zignorowanie gry w sklepie Steama i pyta o jej nazwę. null, gdy
+            // Steam jej nie podał - tło da wtedy znać, że nic nie wysłało.
+            "describeSteamStoreIgnore" -> GlobalScope.launch {
+                sendResponse(describeSteamStoreIgnore(message.appId as Int))
+            }
+
             "showAugustusToast" -> showToast(message.text as String, message.saved as Boolean, message.warning == true)
         }
         true

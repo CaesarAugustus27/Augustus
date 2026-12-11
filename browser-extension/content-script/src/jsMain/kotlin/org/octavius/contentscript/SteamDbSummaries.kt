@@ -6,15 +6,12 @@ import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
-import org.octavius.extension.util.chrome
 import org.octavius.modules.games.parser.SteamDbGameRow
 import org.octavius.modules.games.parser.SteamDbParser
 import org.octavius.modules.games.parser.SteamStore
 import org.w3c.dom.HTMLElement
 import org.w3c.dom.MutationObserver
 import org.w3c.dom.MutationObserverInit
-import kotlin.coroutines.resume
-import kotlin.coroutines.suspendCoroutine
 
 private const val SUMMARY_CLASS = "augustus-steam-summary"
 
@@ -101,14 +98,4 @@ private fun insert(row: SteamDbGameRow, summary: Summary) {
         })
     }
     cell.appendChild(box)
-}
-
-private suspend fun fetchSteamApi(url: String): String? = suspendCoroutine { continuation ->
-    val message: dynamic = js("({})")
-    message.action = "fetchSteamApi"
-    message.url = url
-    chrome.runtime.sendMessage(message) { response ->
-        chrome.runtime.lastError
-        continuation.resume(response as? String)
-    }
 }

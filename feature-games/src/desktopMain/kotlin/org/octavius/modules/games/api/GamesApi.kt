@@ -21,7 +21,7 @@ class GamesApi : ApiModule, KoinComponent {
 
     override fun installRoutes(routing: Routing) {
         routing.route("/api/games") {
-            // Gry zignorowane na SteamDB, podsłuchane przez wtyczkę
+            // Gry zignorowane na SteamDB albo w sklepie Steama, podsłuchane przez wtyczkę
             mirrorSteamIgnore()
         }
     }

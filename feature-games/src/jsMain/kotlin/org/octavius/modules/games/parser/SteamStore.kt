@@ -12,7 +12,7 @@ import kotlinx.serialization.json.putJsonObject
 private external fun encodeURIComponent(value: String): String
 
 /**
- * Krótkie opisy i tagi gier ze sklepu Steama. Oba endpointy działają bez klucza API. `GetItems` przyjmuje
+ * Nazwy, krótkie opisy i tagi gier ze sklepu Steama. Oba endpointy działają bez klucza API. `GetItems` przyjmuje
  * wiele appid naraz, a grze bez polskiego opisu sam oddaje angielski.
  */
 object SteamStore {
@@ -25,7 +25,7 @@ object SteamStore {
     private const val TAG_COUNT = 5
     private val json = Json { ignoreUnknownKeys = true }
 
-    /** Adres zapytania o opisy i [TAG_COUNT] najmocniejszych tagów gier [appIds]. */
+    /** Adres zapytania o nazwy, opisy i [TAG_COUNT] najmocniejszych tagów gier [appIds]. */
     fun itemsUrl(appIds: List<Int>): String {
         val input = buildJsonObject {
             putJsonArray("ids") { appIds.forEach { addJsonObject { put("appid", it) } } }
@@ -49,7 +49,12 @@ object SteamStore {
         json.decodeFromString<ItemsEnvelope>(body).response.storeItems.mapNotNull { item ->
             val appId = item.appid ?: return@mapNotNull null
             if (item.success != 1) return@mapNotNull null
-            SteamStoreItem(appId, item.basicInfo?.shortDescription?.ifBlank { null }, item.tags.map { it.tagid })
+            SteamStoreItem(
+                appId,
+                item.name?.ifBlank { null },
+                item.basicInfo?.shortDescription?.ifBlank { null },
+                item.tags.map { it.tagid }
+            )
         }
 
     /** Nazwy tagów po numerze z odpowiedzi na [tagListUrl]. */
@@ -57,8 +62,8 @@ object SteamStore {
         json.decodeFromString<TagListEnvelope>(body).response.tags.associate { it.tagid to it.name }
 }
 
-/** Gra [appId] w sklepie Steama. [tagIds] idą od najmocniejszego, nazwy daje [SteamStore.parseTagNames]. */
-class SteamStoreItem(val appId: Int, val description: String?, val tagIds: List<Int>)
+/** Gra [appId] w sklepie Steama. [tagIds] idą od najmocniejszego, ich nazwy daje [SteamStore.parseTagNames]. */
+class SteamStoreItem(val appId: Int, val name: String?, val description: String?, val tagIds: List<Int>)
 
 @Serializable
 private class ItemsEnvelope(val response: ItemsResponse)
@@ -70,6 +75,7 @@ private class ItemsResponse(@SerialName("store_items") val storeItems: List<Stor
 private class StoreItem(
     val appid: Int? = null,
     val success: Int = 0,
+    val name: String? = null,
     @SerialName("basic_info") val basicInfo: BasicInfo? = null,
     val tags: List<TagWeight> = emptyList()
 )

@@ -22,6 +22,10 @@ external fun fetch(input: String, init: dynamic): Promise<dynamic>
 // zmienia i wysyła jedna korutyna naraz.
 private val queueLock = Mutex()
 
+// Appid zignorowań w sklepie Steama od wysłania zapytania do odpowiedzi, po requestId. Treść formularza
+// widać tylko przed wysłaniem, a wynik dopiero po odpowiedzi.
+private val pendingStoreIgnores = mutableMapOf<String, Int>()
+
 /**
  * Tło wtyczki: przekazuje aplikacji zmiany zrobione na stronach, tak żeby Augustus je powtórzył.
  * - Przeniesienia serii między listami lektur na NovelUpdates. Każde przeniesienie - z series findera,
@@ -29,18 +33,26 @@ private val queueLock = Mutex()
  *   obserwować ten adres; do NovelUpdates nie wysyłamy nic.
  * - Gry zignorowane na SteamDB. Te podsłuchuje content script (patrz `listenToSteamDbIgnores`) i
  *   przysyła tutaj gotowy opis gry.
+ * - Gry zignorowane w sklepie Steama. Stare i nowe (React) widoki sklepu ignorują grę przez ten sam
+ *   adres `recommended/ignorerecommendation`, więc wystarczy go obserwować; nazwę gry dopisuje content
+ *   script.
  *
  * Zmiana, której nie udało się wysłać, bo Augustus nie działa, czeka w `chrome.storage` i idzie przy
  * następnej zmianie albo następnym starcie tła.
  *
- * Do tego tło wysyła za content script zapytania do API Steama (opisy gier na listach SteamDB): content
- * script podlega CORS strony, a API Steama nie przepuszcza zapytań ze steamdb.info.
+ * Do tego tło wysyła za content script zapytania do API Steama (opisy gier na listach SteamDB, nazwy gier
+ * zignorowanych w sklepie): content script podlega CORS strony, a API Steama nie przepuszcza zapytań ze
+ * steamdb.info.
  */
 @OptIn(DelicateCoroutinesApi::class)
 fun main() {
     // Nasłuchy muszą się zarejestrować przy pierwszym przebiegu skryptu - inaczej przepada zdarzenie,
     // które właśnie obudziło service worker.
     chrome.webRequest.onCompleted.addListener(::onUpdateList, js("({ urls: ['https://www.novelupdates.com/updatelist.php*'] })"))
+    // Strona gry i stare widoki wysyłają adres z ukośnikiem na końcu, nowe widoki sklepu (React) bez niego.
+    val storeIgnores = js("({ urls: ['https://store.steampowered.com/recommended/ignorerecommendation*'] })")
+    chrome.webRequest.onBeforeRequest.addListener(::onStoreIgnoreSent, storeIgnores, arrayOf("requestBody"))
+    chrome.webRequest.onCompleted.addListener(::onStoreIgnore, storeIgnores)
     chrome.runtime.onMessage.addListener { message, sender, sendResponse ->
         when (message.action) {
             "mirrorSteamIgnore" -> {
@@ -100,6 +112,36 @@ private fun onUpdateList(details: WebRequestDetails) {
         send(NOVEL_UPDATES_LIST_MOVE_URL, move, details.tabId)
     }
 }
+
+private fun onStoreIgnoreSent(details: WebRequestDetails) {
+    val form = details.requestBody?.formData ?: return
+    // remove=1 cofa zignorowanie. Do kosza idzie tylko powód „nie interesuje mnie” (0, także bez pola),
+    // bo powód 2, „grałem gdzie indziej”, dostają gry zagrane.
+    if (formValue(form, "remove") == "1") return
+    if ((formValue(form, "ignore_reason") ?: "0") != "0") return
+    val appId = formValue(form, "appid")?.toIntOrNull() ?: return
+    pendingStoreIgnores[details.requestId] = appId
+}
+
+private fun onStoreIgnore(details: WebRequestDetails) {
+    val appId = pendingStoreIgnores.remove(details.requestId) ?: return
+    if (details.statusCode != 200 || details.tabId < 0) return
+
+    val question: dynamic = js("({})")
+    question.action = "describeSteamStoreIgnore"
+    question.appId = appId
+    chrome.tabs.sendMessage(details.tabId, question) { response ->
+        ignoreLastError()
+        val ignore = response as? String
+        if (ignore == null) {
+            toast(details.tabId, "Steam nie podał nazwy gry $appId, nic nie wysłano", false)
+            return@sendMessage
+        }
+        send(STEAM_IGNORE_URL, ignore, details.tabId)
+    }
+}
+
+private fun formValue(form: dynamic, name: String): String? = (form[name] as? Array<*>)?.firstOrNull() as? String
 
 /** Dopisuje zmianę do kolejki i wysyła kolejkę; komunikat o wyniku trafia na kartę [tabId]. */
 @OptIn(DelicateCoroutinesApi::class)

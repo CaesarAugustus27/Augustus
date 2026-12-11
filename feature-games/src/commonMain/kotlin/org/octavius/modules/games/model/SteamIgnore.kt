@@ -3,8 +3,8 @@ package org.octavius.modules.games.model
 import kotlinx.serialization.Serializable
 
 /**
- * Gra zignorowana na SteamDB, podsłuchana przez wtyczkę. [name] to nazwa tak, jak pokazuje ją SteamDB,
- * razem ze znakami ™, ® i emoji - zdejmuje je aplikacja.
+ * Gra zignorowana na SteamDB albo w sklepie Steama, podsłuchana przez wtyczkę. [name] to nazwa tak, jak
+ * pokazuje ją SteamDB albo sklep, razem ze znakami ™, ® i emoji - zdejmuje je aplikacja.
  */
 @Serializable
 data class SteamIgnore(
