@@ -30,6 +30,7 @@ import org.octavius.navigation.AppRouter
 import org.octavius.navigation.NavigationEvent
 import org.octavius.navigation.NavigationEventBus
 import org.octavius.navigation.Tab
+import org.octavius.ui.navigation.MainTopAppBar
 import org.octavius.ui.window.CustomTitleBar
 import org.octavius.ui.window.rememberAppIcon
 import java.awt.Frame
@@ -107,7 +108,7 @@ private fun ApplicationScope.AppLoadingScreen(
         onCloseRequest = ::exitApplication,
         title = AppTr.App.loading(),
         icon = rememberAppIcon(),
-        state =rememberWindowState(position = WindowPosition(Alignment.Center), size = DpSize(300.dp, 200.dp)),
+        state = rememberWindowState(position = WindowPosition(Alignment.Center), size = DpSize(300.dp, 200.dp)),
         undecorated = true,
         resizable = false
     ) {
@@ -139,22 +140,25 @@ private fun ApplicationScope.AppLoadingScreen(
     }
 }
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun ApplicationScope.DatabaseErrorWindow(
     onCloseRequest: () -> Unit,
     onRetry: () -> Unit,
     settingsManager: AppSettingsManager
 ) {
-    val formScreen = DatabaseSettingsFormScreen.create(settingsManager)
-    Window(
+    val formScreen = remember { DatabaseSettingsFormScreen.create(settingsManager) }
+    val titleBar = remember { CustomTitleBar() }
+    SwingWindow(
         onCloseRequest = onCloseRequest,
-        title = AppTr.Settings.Database.title(),
+        title = formScreen.title,
         icon = rememberAppIcon(),
-        state =rememberWindowState(position = WindowPosition(Alignment.Center), size = DpSize(600.dp, 500.dp))
+        state = rememberWindowState(position = WindowPosition(Alignment.Center), size = DpSize(600.dp, 620.dp)),
+        init = { window -> titleBar.attach(window) }
     ) {
         AppThemeFromSettings(settingsManager) {
-            Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                Column(modifier = Modifier.fillMaxSize().padding(24.dp)) {
+            Scaffold(topBar = { MainTopAppBar(formScreen.title, titleBar) }) { paddingValues ->
+                Column(modifier = Modifier.fillMaxSize().padding(paddingValues).padding(24.dp)) {
                     Text(
                         text = AppTr.Settings.Database.restartWarning(),
                         style = MaterialTheme.typography.titleMedium,

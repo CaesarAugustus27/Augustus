@@ -22,26 +22,25 @@ import org.octavius.ui.window.WindowButtonsDefaults
 import org.octavius.ui.window.windowTitleBarArea
 
 /**
- * Główny pasek górny aplikacji z tytułem i przyciskami nawigacyjnymi.
+ * Pasek górny okna z tytułem i przyciskami nawigacyjnymi.
  *
- * Wyświetla wyśrodkowany pasek z dynamicznym tytułem, opcjonalnym przyciskiem "Wstecz"
- * oraz przyciskiem ustawień. Jest też paskiem tytułu okna: można za niego przeciągać okno, a po prawej ma
- * przyciski okna.
+ * Wyświetla wyśrodkowany pasek z dynamicznym tytułem oraz opcjonalnymi przyciskami "Wstecz" i ustawień. Jest też
+ * paskiem tytułu okna: można za niego przeciągać okno, a po prawej ma przyciski okna.
  *
  * @param title Tekst tytułu wyświetlany w środku paska
+ * @param titleBar Pasek tytułu okna, który ten pasek zastępuje
  * @param showBackButton Czy pokazać przycisk "Wstecz" po lewej stronie
  * @param onBackClicked Callback wywoływany po kliknięciu przycisku "Wstecz"
- * @param onSettingsClicked Callback wywoływany po kliknięciu przycisku ustawień
- * @param titleBar Pasek tytułu okna, który ten pasek zastępuje
+ * @param onSettingsClicked Callback wywoływany po kliknięciu przycisku ustawień; `null` ukrywa przycisk
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainTopAppBar(
     title: String,
-    showBackButton: Boolean,
-    onBackClicked: () -> Unit,
-    onSettingsClicked: () -> Unit,
-    titleBar: CustomTitleBar
+    titleBar: CustomTitleBar,
+    showBackButton: Boolean = false,
+    onBackClicked: () -> Unit = {},
+    onSettingsClicked: (() -> Unit)? = null
 ) {
     Box(Modifier.windowTitleBarArea(titleBar)) {
         CenterAlignedTopAppBar(
@@ -66,11 +65,13 @@ fun MainTopAppBar(
                 }
             },
             actions = {
-                IconButton(onClick = onSettingsClicked) {
-                    Icon(
-                        imageVector = Icons.Default.Settings,
-                        contentDescription = AppTr.Settings.title()
-                    )
+                if (onSettingsClicked != null) {
+                    IconButton(onClick = onSettingsClicked) {
+                        Icon(
+                            imageVector = Icons.Default.Settings,
+                            contentDescription = AppTr.Settings.title()
+                        )
+                    }
                 }
                 // Miejsce na przyciski okna, które leżą na wierzchu.
                 Spacer(Modifier.width(WindowButtonsDefaults.width))
