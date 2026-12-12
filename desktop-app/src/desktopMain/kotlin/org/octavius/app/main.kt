@@ -31,6 +31,7 @@ import org.octavius.navigation.NavigationEvent
 import org.octavius.navigation.NavigationEventBus
 import org.octavius.navigation.Tab
 import org.octavius.ui.window.CustomTitleBar
+import org.octavius.ui.window.rememberAppIcon
 import java.awt.Frame
 
 // Prosty enum do zarządzania stanem aplikacji
@@ -105,7 +106,8 @@ private fun ApplicationScope.AppLoadingScreen(
     Window(
         onCloseRequest = ::exitApplication,
         title = AppTr.App.loading(),
-        state = rememberWindowState(position = WindowPosition(Alignment.Center), size = DpSize(300.dp, 200.dp)),
+        icon = rememberAppIcon(),
+        state =rememberWindowState(position = WindowPosition(Alignment.Center), size = DpSize(300.dp, 200.dp)),
         undecorated = true,
         resizable = false
     ) {
@@ -147,7 +149,8 @@ private fun ApplicationScope.DatabaseErrorWindow(
     Window(
         onCloseRequest = onCloseRequest,
         title = AppTr.Settings.Database.title(),
-        state = rememberWindowState(position = WindowPosition(Alignment.Center), size = DpSize(600.dp, 500.dp))
+        icon = rememberAppIcon(),
+        state =rememberWindowState(position = WindowPosition(Alignment.Center), size = DpSize(600.dp, 500.dp))
     ) {
         AppThemeFromSettings(settingsManager) {
             Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -206,6 +209,7 @@ private fun ApplicationScope.MainAppScreen(
             SwingWindow(
                 onCloseRequest = ::exitApplication,
                 title = AppTr.App.name(),
+                icon = rememberAppIcon(),
                 state = windowState,
                 init = { window -> titleBar.attach(window) }
             ) {

@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="purple" x1="0" y1="0" x2="0" y2="256" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#95587F"/>
+      <stop offset="1" stop-color="#5A2A4E"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="52" fill="url(#purple)"/>
+  <g fill="#EBC15C">
+    <path transform="translate(108.6 203.6) rotate(-200.0)" d="M0 0C10.5 -13.0 29.4 -11.7 42.0 0C29.4 11.7 10.5 13.0 0 0Z"/>
+    <path transform="translate(108.6 203.6) rotate(-136.0)" d="M0 0C9.0 -11.0 25.2 -9.9 36.0 0C25.2 9.9 9.0 11.0 0 0Z"/>
+    <path transform="translate(79.9 189.9) rotate(-177.0)" d="M0 0C10.0 -12.3 27.9 -11.1 39.9 0C27.9 11.1 10.0 12.3 0 0Z"/>
+    <path transform="translate(79.9 189.9) rotate(-113.0)" d="M0 0C8.5 -10.4 23.9 -9.4 34.2 0C23.9 9.4 8.5 10.4 0 0Z"/>
+    <path transform="translate(58.7 166.0) rotate(-154.0)" d="M0 0C9.5 -11.7 26.5 -10.5 37.8 0C26.5 10.5 9.5 11.7 0 0Z"/>
+    <path transform="translate(58.7 166.0) rotate(-90.0)" d="M0 0C8.1 -9.9 22.7 -8.9 32.4 0C22.7 8.9 8.1 9.9 0 0Z"/>
+    <path transform="translate(48.6 135.7) rotate(-131.0)" d="M0 0C8.9 -11.0 25.0 -9.9 35.7 0C25.0 9.9 8.9 11.0 0 0Z"/>
+    <path transform="translate(48.6 135.7) rotate(-67.0)" d="M0 0C7.6 -9.3 21.4 -8.4 30.6 0C21.4 8.4 7.6 9.3 0 0Z"/>
+    <path transform="translate(51.1 103.9) rotate(-108.0)" d="M0 0C8.4 -10.4 23.5 -9.4 33.6 0C23.5 9.4 8.4 10.4 0 0Z"/>
+    <path transform="translate(51.1 103.9) rotate(-44.0)" d="M0 0C7.2 -8.8 20.2 -7.9 28.8 0C20.2 7.9 7.2 8.8 0 0Z"/>
+    <path transform="translate(65.8 75.7) rotate(-85.0)" d="M0 0C7.9 -9.8 22.0 -8.8 31.5 0C22.0 8.8 7.9 9.8 0 0Z"/>
+    <path transform="translate(147.4 203.6) rotate(20.0)" d="M0 0C10.5 -13.0 29.4 -11.7 42.0 0C29.4 11.7 10.5 13.0 0 0Z"/>
+    <path transform="translate(147.4 203.6) rotate(-44.0)" d="M0 0C9.0 -11.0 25.2 -9.9 36.0 0C25.2 9.9 9.0 11.0 0 0Z"/>
+    <path transform="translate(176.1 189.9) rotate(-3.0)" d="M0 0C10.0 -12.3 27.9 -11.1 39.9 0C27.9 11.1 10.0 12.3 0 0Z"/>
+    <path transform="translate(176.1 189.9) rotate(-67.0)" d="M0 0C8.5 -10.4 23.9 -9.4 34.2 0C23.9 9.4 8.5 10.4 0 0Z"/>
+    <path transform="translate(197.3 166.0) rotate(-26.0)" d="M0 0C9.5 -11.7 26.5 -10.5 37.8 0C26.5 10.5 9.5 11.7 0 0Z"/>
+    <path transform="translate(197.3 166.0) rotate(-90.0)" d="M0 0C8.1 -9.9 22.7 -8.9 32.4 0C22.7 8.9 8.1 9.9 0 0Z"/>
+    <path transform="translate(207.4 135.7) rotate(-49.0)" d="M0 0C8.9 -11.0 25.0 -9.9 35.7 0C25.0 9.9 8.9 11.0 0 0Z"/>
+    <path transform="translate(207.4 135.7) rotate(-113.0)" d="M0 0C7.6 -9.3 21.4 -8.4 30.6 0C21.4 8.4 7.6 9.3 0 0Z"/>
+    <path transform="translate(204.9 103.9) rotate(-72.0)" d="M0 0C8.4 -10.4 23.5 -9.4 33.6 0C23.5 9.4 8.4 10.4 0 0Z"/>
+    <path transform="translate(204.9 103.9) rotate(-136.0)" d="M0 0C7.2 -8.8 20.2 -7.9 28.8 0C20.2 7.9 7.2 8.8 0 0Z"/>
+    <path transform="translate(190.2 75.7) rotate(-95.0)" d="M0 0C7.9 -9.8 22.0 -8.8 31.5 0C22.0 8.8 7.9 9.8 0 0Z"/>
+  </g>
+  <path fill="#FFF8F0" d="M121 76H137L166 160H174V168H136V160H146L140.500 143H110L104.500 160H114V168H82V160H90ZM125 96L113 134H137.500Z"/>
+</svg>

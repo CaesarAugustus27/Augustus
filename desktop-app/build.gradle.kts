@@ -38,6 +38,7 @@ kotlin {
                 .forEach { implementation(project(it.path)) }
             implementation(projects.apiServer)
             implementation(compose.desktop.currentOs)
+            implementation(composeLibs.components.resources)
 
             implementation(project.dependencies.platform(libs.koin.bom))
 
@@ -63,9 +64,9 @@ compose.desktop {
             includeAllModules = true
             packageName = "org.octavius"
             packageVersion = "1.0.0"
-//            windows {
-//                iconFile.set(project.file("icon.ico"))
-//            }
+            windows {
+                iconFile.set(project.file("app-icon.ico"))
+            }
         }
     }
 }
