@@ -64,8 +64,12 @@ Other commands:
 
 ```bash
 ./gradlew :form-engine:core:desktopTest :form-engine:database:desktopTest # tests
+./gradlew :desktop-app:createDistributable                                # Augustus.exe with its own Java
 ./gradlew dokkaGenerateHtml                                               # KDoc, into build/dokka/html
 ```
+
+`createDistributable` writes `desktop-app/build/compose/binaries/main/app/Augustus/`. The folder runs from anywhere and needs
+no installation. A rebuild replaces all of it, so the logs are safe only when `Augustus.exe` starts in another directory.
 
 ## Project layout
 

@@ -1,5 +1,3 @@
-import org.jetbrains.compose.desktop.application.dsl.TargetFormat
-
 plugins {
     alias(libs.plugins.octaviusI18n)
     alias(libs.plugins.kotlinMultiplatform)
@@ -60,9 +58,9 @@ compose.desktop {
         jvmArgs("--enable-native-access=ALL-UNNAMED")
 
         nativeDistributions {
-            targetFormats(TargetFormat.Msi, TargetFormat.Exe)
+            // Bez targetFormats, bo instalator nie jest potrzebny: createDistributable składa gotowy katalog z exe.
             includeAllModules = true
-            packageName = "org.octavius"
+            packageName = "Augustus"
             packageVersion = "1.0.0"
             windows {
                 iconFile.set(project.file("app-icon.ico"))
