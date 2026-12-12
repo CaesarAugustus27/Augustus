@@ -45,6 +45,7 @@ Also used: Compose Multiplatform with Material 3, HikariCP, Koin, Ktor and kotli
 
 You need:
 
+- Windows, because the app replaces the window title bar through `user32.dll`
 - JDK 25
 - PostgreSQL 18 or newer, because the driver refuses older servers at login
 - a database named `augustus`, with the `pg_trgm` extension available, because a migration creates it
@@ -53,8 +54,8 @@ You need:
 ./gradlew :desktop-app:run
 ```
 
-The connection is configured in `%APPDATA%\Augustus\settings.json`, or in the home directory on systems without
-`APPDATA`. By default it uses `jdbc:octavius://localhost:5432/augustus` and the user `postgres`.
+The connection is configured in `%APPDATA%\Augustus\settings.json`. By default it uses
+`jdbc:octavius://localhost:5432/augustus` and the user `postgres`.
 
 Any failure while connecting or migrating opens the same window with connection settings and a retry button. The cause is
 in the console and in `desktop-app/logs/octavius.log`.

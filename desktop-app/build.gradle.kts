@@ -55,9 +55,11 @@ kotlin {
 compose.desktop {
     application {
         mainClass = "org.octavius.app.MainKt"
+        // Własny pasek tytułu woła user32.dll przez java.lang.foreign, a Skiko ładuje bibliotekę natywną.
+        jvmArgs("--enable-native-access=ALL-UNNAMED")
 
         nativeDistributions {
-            targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb, TargetFormat.Exe)
+            targetFormats(TargetFormat.Msi, TargetFormat.Exe)
             includeAllModules = true
             packageName = "org.octavius"
             packageVersion = "1.0.0"

@@ -8,6 +8,7 @@ import org.octavius.app.settings.domain.isDark
 import org.octavius.navigation.Tab
 import org.octavius.theme.AppTheme
 import org.octavius.ui.screen.MainScreen
+import org.octavius.ui.window.CustomTitleBar
 
 /**
  * Główny komponent aplikacji desktopowej.
@@ -17,11 +18,12 @@ import org.octavius.ui.screen.MainScreen
  *
  * @param tabs Lista zakładek [Tab] dostępnych w aplikacji
  * @param settingsManager Źródło ustawień, z którego pochodzi wybrany tryb kolorystyczny
+ * @param titleBar Pasek tytułu okna, w którym aplikacja jest wyświetlana
  */
 @Composable
-fun App(tabs: List<Tab>, settingsManager: AppSettingsManager) {
+fun App(tabs: List<Tab>, settingsManager: AppSettingsManager, titleBar: CustomTitleBar) {
     AppThemeFromSettings(settingsManager) {
-        MainScreen.Content(tabs)
+        MainScreen.Content(tabs, titleBar)
     }
 }
 

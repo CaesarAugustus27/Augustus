@@ -44,5 +44,10 @@
       "save": "Zapisz motyw"
     },
     "title": "Ustawienia"
+  },
+  "window": {
+    "minimize": "Minimalizuj",
+    "maximize": "Maksymalizuj",
+    "restore": "Przywróć"
   }
 }

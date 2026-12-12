@@ -22,6 +22,7 @@ import org.octavius.ui.navigation.AppTopBar
 import org.octavius.ui.navigation.MainTopAppBar
 import org.octavius.ui.navigation.TabContent
 import org.octavius.ui.snackbar.SnackbarManager
+import org.octavius.ui.window.CustomTitleBar
 
 /**
  * Układ głównego okna: górny pasek z tytułem bieżącego ekranu, pasek zakładek i stos aktywnej zakładki.
@@ -31,10 +32,10 @@ object MainScreen {
 
     /**
      * Rysuje układ według `AppRouter.state`; przed `AppRouter.initialize` nie rysuje nic. Na pasek trafiają
-     * tylko zakładki z [Tab.isVisibleInNavBar].
+     * tylko zakładki z [Tab.isVisibleInNavBar]. Górny pasek jest też paskiem tytułu okna ([titleBar]).
      */
     @Composable
-    fun Content(tabs: List<Tab>) {
+    fun Content(tabs: List<Tab>, titleBar: CustomTitleBar) {
         val navState by AppRouter.state.collectAsState()
         if (navState == null) return
 
@@ -56,7 +57,8 @@ object MainScreen {
                     title = currentScreen?.title ?: "",
                     showBackButton = screenStackSize > 1,
                     onBackClicked = { AppRouter.goBack() },
-                    onSettingsClicked = { AppRouter.switchToTab("settings") }
+                    onSettingsClicked = { AppRouter.switchToTab("settings") },
+                    titleBar = titleBar
                 )
             },
             snackbarHost = { SnackbarHost(snackbarHostState) }

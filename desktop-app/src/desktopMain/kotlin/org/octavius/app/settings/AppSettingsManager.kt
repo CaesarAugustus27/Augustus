@@ -21,8 +21,7 @@ class AppSettingsManager {
     }
 
     private val settingsFile: File by lazy {
-        val appData = System.getenv("APPDATA") ?: System.getProperty("user.home")
-        val folder = File(appData, "Augustus")
+        val folder = File(System.getenv("APPDATA"), "Augustus")
         if (!folder.exists()) folder.mkdirs()
         File(folder, "settings.json")
     }

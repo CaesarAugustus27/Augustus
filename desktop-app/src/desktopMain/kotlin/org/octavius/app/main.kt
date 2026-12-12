@@ -6,6 +6,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.awt.SwingWindow
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.*
@@ -29,6 +30,7 @@ import org.octavius.navigation.AppRouter
 import org.octavius.navigation.NavigationEvent
 import org.octavius.navigation.NavigationEventBus
 import org.octavius.navigation.Tab
+import org.octavius.ui.window.CustomTitleBar
 import java.awt.Frame
 
 // Prosty enum do zarządzania stanem aplikacji
@@ -85,7 +87,7 @@ fun main() {
             }
 
             AppState.Ready -> {
-                MainAppScreen(features, onCloseRequest = ::exitApplication, settingsManager = settingsManager)
+                MainAppScreen(features, settingsManager = settingsManager)
             }
         }
     }
@@ -179,7 +181,6 @@ private fun ApplicationScope.DatabaseErrorWindow(
 @Composable
 private fun ApplicationScope.MainAppScreen(
     features: List<FeatureModule>,
-    onCloseRequest: () -> Unit,
     settingsManager: AppSettingsManager
 ) {
     // ==============================================================================
@@ -201,15 +202,17 @@ private fun ApplicationScope.MainAppScreen(
     key(windowRecovery.generation) {
         val exceptionHandlerFactory = remember { windowRecovery.exceptionHandlerFactory() }
         CompositionLocalProvider(LocalWindowExceptionHandlerFactory provides exceptionHandlerFactory) {
-            Window(
+            val titleBar = remember { CustomTitleBar() }
+            SwingWindow(
                 onCloseRequest = ::exitApplication,
                 title = AppTr.App.name(),
-                state = windowState
+                state = windowState,
+                init = { window -> titleBar.attach(window) }
             ) {
                 NavigationHandler(screenFactories)
 
                 // Renderowanie UI aplikacji
-                App(tabs, settingsManager)
+                App(tabs, settingsManager, titleBar)
             }
         }
     }

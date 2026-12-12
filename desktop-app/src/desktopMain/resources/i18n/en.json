@@ -44,5 +44,10 @@
       "save": "Save theme"
     },
     "title": "Settings"
+  },
+  "window": {
+    "minimize": "Minimize",
+    "maximize": "Maximize",
+    "restore": "Restore"
   }
 }
