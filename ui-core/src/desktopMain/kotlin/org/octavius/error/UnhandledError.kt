@@ -15,7 +15,7 @@ private val logger = KotlinLogging.logger {}
 
 /**
  * Obsługuje wyjątek, którego nikt po drodze nie obsłużył: zapisuje go ze stack trace'em do logu
- * (konsola i `logs/octavius.log`) i pokazuje w globalnym dialogu błędu.
+ * (konsola i plik) i pokazuje w globalnym dialogu błędu.
  *
  * To jedyne miejsce, do którego trafiają takie wyjątki, niezależnie od drogi: korutyna z
  * [rememberSupervisedCoroutineScope], akcja raportu, handler okna albo wątek w tle.

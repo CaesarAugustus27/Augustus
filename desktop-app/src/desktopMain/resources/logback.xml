@@ -1,5 +1,8 @@
 <configuration>
 
+    <!-- Augustus.exe pisze do %LOCALAPPDATA%\Augustus\logs, reszta do logs w katalogu startu -->
+    <define name="LOG_DIR" class="org.octavius.app.LogDirectory"/>
+
     <!-- Appender 1: Logowanie do konsoli (dla developmentu) -->
     <appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">
         <encoder>
@@ -9,10 +12,10 @@
 
     <!-- Appender 2: Logowanie do pliku -->
     <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
-        <file>logs/octavius.log</file>
+        <file>${LOG_DIR}/octavius.log</file>
         <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
             <!-- Twórz nowy plik logu każdego dnia -->
-            <fileNamePattern>logs/octavius.%d{yyyy-MM-dd}.log.gz</fileNamePattern>
+            <fileNamePattern>${LOG_DIR}/octavius.%d{yyyy-MM-dd}.log.gz</fileNamePattern>
             <!-- Przechowuj logi przez 10 dni -->
             <maxHistory>10</maxHistory>
         </rollingPolicy>

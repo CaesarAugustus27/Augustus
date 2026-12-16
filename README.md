@@ -58,7 +58,7 @@ The connection is configured in `%APPDATA%\Augustus\settings.json`. By default i
 `jdbc:octavius://localhost:5432/augustus` and the user `postgres`.
 
 Any failure while connecting or migrating opens the same window with connection settings and a retry button. The cause is
-in the console and in `desktop-app/logs/octavius.log`.
+in the console and in `desktop-app/logs/octavius.log`, and for `Augustus.exe` in `%LOCALAPPDATA%\Augustus\logs`.
 
 Other commands:
 
@@ -69,7 +69,7 @@ Other commands:
 ```
 
 `createDistributable` writes `desktop-app/build/compose/binaries/main/app/Augustus/`. The folder runs from anywhere and needs
-no installation. A rebuild replaces all of it, so the logs are safe only when `Augustus.exe` starts in another directory.
+no installation. A rebuild replaces all of it, which is why the exe keeps its logs outside.
 
 ## Project layout
 
