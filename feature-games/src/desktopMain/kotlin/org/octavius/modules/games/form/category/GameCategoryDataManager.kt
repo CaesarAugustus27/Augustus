@@ -4,7 +4,10 @@ import io.github.octaviusframework.client.transaction.TransactionPlan
 import io.github.octaviusframework.form.FormResultData
 import io.github.octaviusframework.form.database.ConstraintError
 import io.github.octaviusframework.form.database.DatabaseFormDataManager
+import io.github.octaviusframework.driver.type.PgStandardType
+import io.github.octaviusframework.driver.type.withPgType
 import io.github.octaviusframework.form.getCurrent
+import io.github.octaviusframework.form.getCurrentAs
 import io.github.octaviusframework.form.getInitial
 import org.octavius.modules.games.localization.GamesTr
 
@@ -14,6 +17,8 @@ class GameCategoryDataManager : DatabaseFormDataManager() {
         from("games.categories", "ctg")
         map("id")
         map("name")
+        map("steam/steam_content_descriptors")
+        map("steam/steam_tags")
     }
 
     override fun initData(
@@ -35,13 +40,20 @@ class GameCategoryDataManager : DatabaseFormDataManager() {
 
     private fun planSave(formResultData: FormResultData): TransactionPlan {
         val loadedId = formResultData.getInitial("id")
-        val params = mapOf("name" to formResultData.getCurrent("name"))
+        // Nowa kategoria ma pola Steama puste (null)
+        val descriptors = formResultData.getCurrentAs<List<Int>?>("steam/steam_content_descriptors").orEmpty()
+        val tags = formResultData.getCurrentAs<List<String>?>("steam/steam_tags").orEmpty()
+        val params = mapOf(
+            "name" to formResultData.getCurrent("name"),
+            "steam_content_descriptors" to descriptors.withPgType(PgStandardType.INT4_ARRAY),
+            "steam_tags" to tags.withPgType(PgStandardType.TEXT_ARRAY)
+        )
         return TransactionPlan().apply {
             if (loadedId != null) {
-                update("games.categories").setValue("name").where("id = @id").asStep()
+                update("games.categories").setValues(params).where("id = @id").asStep()
                     .executeUpdate(params + ("id" to loadedId))
             } else {
-                insertInto("games.categories").value("name").asStep().executeUpdate(params)
+                insertInto("games.categories").values(params).asStep().executeUpdate(params)
             }
         }
     }

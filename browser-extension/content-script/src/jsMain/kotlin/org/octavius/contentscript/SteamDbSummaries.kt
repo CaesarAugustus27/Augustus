@@ -4,7 +4,6 @@ import kotlinx.browser.document
 import kotlinx.browser.window
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.GlobalScope
-import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import org.octavius.modules.games.parser.SteamDbGameRow
 import org.octavius.modules.games.parser.SteamDbParser
@@ -23,11 +22,6 @@ private val summaries = mutableMapOf<Int, Summary?>()
 private val requested = mutableSetOf<Int>()
 private var scanScheduled = false
 private var failureShown = false
-
-@OptIn(DelicateCoroutinesApi::class)
-private val tagNames by lazy {
-    GlobalScope.async { fetchSteamApi(SteamStore.tagListUrl())?.let(SteamStore::parseTagNames).orEmpty() }
-}
 
 /**
  * Pod nazwami gier w tabelach SteamDB (wyprzedaże, wykresy, wyszukiwarka) wstawia krótki opis i tagi ze
@@ -72,7 +66,7 @@ private suspend fun load(appIds: List<Int>) {
         failureShown = true
         return
     }
-    val names = tagNames.await()
+    val names = steamTagNames.await()
     val items = SteamStore.parseItems(body).associateBy { it.appId }
     appIds.forEach { appId ->
         val item = items[appId]

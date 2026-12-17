@@ -3,6 +3,8 @@ package org.octavius.modules.games.api
 import io.github.octaviusframework.client.DataResult
 import io.github.octaviusframework.client.OctaviusClient
 import io.github.octaviusframework.client.dbResult
+import io.github.octaviusframework.driver.type.PgStandardType
+import io.github.octaviusframework.driver.type.withPgType
 import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
@@ -39,7 +41,9 @@ class GamesApi : ApiModule, KoinComponent {
             val name = ignore.name.replace(Regex("[\\p{So}\\uFE0F\\u200D]"), "").replace(Regex("\\s+"), " ").trim()
             val params = mapOf(
                 "appId" to ignore.appId.toString(),
-                "name" to name
+                "name" to name,
+                "tags" to ignore.tags.withPgType(PgStandardType.TEXT_ARRAY),
+                "contentDescriptors" to ignore.contentDescriptors.withPgType(PgStandardType.INT4_ARRAY)
             )
 
             val response = when (val result = dbResult { db.rawQuery(STEAM_IGNORE_SQL).fetchRowStrict(params) }) {
@@ -50,8 +54,10 @@ class GamesApi : ApiModule, KoinComponent {
                     val gameName: String = row["name"]
                     val previous: GameStatus? = row["previous_status"]
                     val trash = GameStatus.Trash.toDisplayString()
+                    val categories: List<String>? = row["added_categories"]
+                    val categoriesNote = categories?.joinToString(", ", prefix = " + ").orEmpty()
                     when (outcome) {
-                        "CREATED" -> SteamIgnoreResponse(true, "Dodano „$gameName”: $trash")
+                        "CREATED" -> SteamIgnoreResponse(true, "Dodano „$gameName”: $trash$categoriesNote")
                         "AMBIGUOUS" -> {
                             val candidates: List<String> = row["candidates"]
                             SteamIgnoreResponse(false, "Nie zapisano, „$gameName” pasuje do: ${candidates.joinToString(", ") { "„$it”" }}")
@@ -60,7 +66,7 @@ class GamesApi : ApiModule, KoinComponent {
                         else -> {
                             val linked = if (outcome == "LINKED") "Podpięto appid, " else ""
                             val change = if (previous == GameStatus.Trash) "już $trash" else "${previous?.toDisplayString()} → $trash"
-                            SteamIgnoreResponse(true, "$linked„$gameName”: $change")
+                            SteamIgnoreResponse(true, "$linked„$gameName”: $change$categoriesNote")
                         }
                     }
                 }
@@ -84,6 +90,9 @@ class GamesApi : ApiModule, KoinComponent {
  *
  * TRASH nie ma czasu gry ani ocen, więc znikają one tak samo jak przy zmianie statusu w formularzu -
  * inaczej taka gra liczyłaby się w statystykach najczęściej granych i najwyżej ocenianych.
+ *
+ * Gra dostaje każdą kategorię, która ma jeden z jej deskryptorów treści albo tagów Steama (tagi bez wielkości
+ * liter). Kategorii już przypisanych nic nie zdejmuje, a reszta tagów i deskryptorów przepada.
  */
 private const val STEAM_IGNORE_SQL = """
 WITH known AS (
@@ -141,11 +150,30 @@ WITH known AS (
      deleted_ratings AS (
          DELETE FROM games.ratings
              WHERE game_id IN (SELECT id FROM existing)
+     ),
+     steam_categories AS (
+         SELECT c.id, c.name
+         FROM games.categories c
+         WHERE c.steam_content_descriptors && @contentDescriptors
+            OR EXISTS (SELECT 1
+                       FROM unnest(c.steam_tags) category_tag
+                                JOIN unnest(@tags) game_tag ON lower(game_tag) = lower(category_tag))
+     ),
+     added_categories AS (
+         INSERT INTO games.categories_to_games (category_id, game_id)
+             SELECT c.id, g.id
+             FROM steam_categories c
+                      CROSS JOIN (SELECT id FROM new_game UNION ALL SELECT id FROM existing) g
+             ON CONFLICT DO NOTHING
+             RETURNING category_id
      )
 SELECT d.result,
        coalesce(e.name, @name)                                AS name,
        e.status                                               AS previous_status,
-       (SELECT array_agg(name ORDER BY name) FROM candidates) AS candidates
+       (SELECT array_agg(name ORDER BY name) FROM candidates) AS candidates,
+       (SELECT array_agg(name ORDER BY name)
+        FROM steam_categories
+        WHERE id IN (SELECT category_id FROM added_categories)) AS added_categories
 FROM decision d
          LEFT JOIN existing e ON true
 """

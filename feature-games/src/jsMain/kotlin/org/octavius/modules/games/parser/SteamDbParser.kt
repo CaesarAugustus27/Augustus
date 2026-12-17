@@ -1,7 +1,6 @@
 package org.octavius.modules.games.parser
 
 import kotlinx.browser.document
-import org.octavius.modules.games.model.SteamIgnore
 import org.w3c.dom.Element
 import org.w3c.dom.asList
 
@@ -11,17 +10,13 @@ import org.w3c.dom.asList
 object SteamDbParser {
 
     /**
-     * Opisuje grę, którą użytkownik właśnie zignorował, z tego, co widać na bieżącej stronie: nagłówka
-     * strony gry albo kafelka czy wiersza na liście (wyprzedaże, wykresy, wyszukiwarka). `null`, gdy tej
-     * gry na stronie nie ma.
+     * Nazwa gry, którą użytkownik właśnie zignorował, z tego, co widać na bieżącej stronie: nagłówka strony gry
+     * albo kafelka czy wiersza na liście (wyprzedaże, wykresy, wyszukiwarka). `null`, gdy tej gry na stronie nie ma.
      */
-    fun ignoredGame(appId: Int): SteamIgnore? {
-        val name = appPageName(appId) ?: listName(appId) ?: return null
-        return SteamIgnore(appId, name)
-    }
+    fun ignoredGameName(appId: Int): String? = appPageName(appId) ?: listName(appId)
 
     /**
-     * Wiersze tabel z grami (wyprzedaże, wykresy, wyszukiwarka) razem z linkiem, z którego [ignoredGame]
+     * Wiersze tabel z grami (wyprzedaże, wykresy, wyszukiwarka) razem z linkiem, z którego [ignoredGameName]
      * czyta nazwę. Wiersz bez takiego linku pomija.
      */
     fun gameRows(): List<SteamDbGameRow> =

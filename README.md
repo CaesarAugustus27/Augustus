@@ -27,8 +27,8 @@ of media is a feature module with its own tab, database schema, forms and report
 | `feature-spotify`     | Copies of the Spotify trash and Liked Songs, with statistics    |
 
 A [browser extension](#browser-extension) adds series from NovelUpdates and MangaUpdates, and repeats in the catalogue
-what you do on NovelUpdates and SteamDB. A [Spicetify extension](#spotify-extension) skips the songs and artists you never
-want Spotify to play, and keeps a copy of them and of your Liked Songs.
+what you do on NovelUpdates, SteamDB and in the Steam store. A [Spicetify extension](#spotify-extension) skips the songs
+and artists you never want Spotify to play, and keeps a copy of them and of your Liked Songs.
 
 The application is built on these parts:
 
@@ -126,6 +126,7 @@ sends nothing to the sites it reads. On SteamDB it also adds game descriptions f
 | NovelUpdates, MangaUpdates | Open the popup on a series page       | The series is checked, and can be added, linked or opened |
 | NovelUpdates               | Move a series to another reading list | The status of the series changes                          |
 | SteamDB                    | Click "Ignore" on a game              | The status of the game becomes Trash                      |
+| Steam store                | Ignore a game as "not interested"     | The status of the game becomes Trash                      |
 
 ### Install
 
@@ -176,11 +177,13 @@ a web novel, and the message about it is yellow.
 `novelUpdatesListStatuses` in `AsianMediaApi` maps list ids to statuses, and a list missing from it saves nothing. List ids
 are separate for each NovelUpdates account.
 
-### SteamDB ignores
+### Steam ignores
 
-This needs the [SteamDB extension](https://github.com/SteamDatabase/BrowserExtension), whose "Ignore" button appears on
-game pages and in the tooltip over games on lists. The content script listens for that extension's reply and acts on a
-successful ignore. The application then decides:
+On SteamDB this needs the [SteamDB extension](https://github.com/SteamDatabase/BrowserExtension), whose "Ignore" button
+appears on game pages and in the tooltip over games on lists. The content script listens for that extension's reply and
+acts on a successful ignore, with the name shown on the page. In the Steam store the service worker watches the ignore
+request itself, and the name comes from the Steam store API. Only the reason "not interested" counts there: an ignore
+for "played elsewhere" and undoing an ignore send nothing. The application then decides:
 
 1. The appid is known: the status changes.
 2. Exactly one game has this name: the appid is linked and the status changes. A game can have several appids.
@@ -190,7 +193,11 @@ successful ignore. The application then decides:
 Names are compared by letters and digits alone, without regard to case, because Steam adds ™, ® and emoji. These are also
 removed from the name of a new game. The status is always Trash, and the game's play time and ratings are deleted.
 
-Ignoring a game in the Steam store itself is not picked up.
+The game also gets categories from Steam. With each ignore the extension sends the game's content descriptors and five
+strongest tags from the Steam store, and the Steam section of the category form says which descriptors and tags give
+that category. Tags are compared by their Polish name, without regard to case. A category the game already has stays,
+and descriptors and tags that no category lists are dropped. The message lists the categories added. When the Steam
+store doesn't answer, an ignore on SteamDB goes out without categories.
 
 ### SteamDB descriptions
 
@@ -211,12 +218,12 @@ again. A series or game the content script can't find on the page is reported an
 
 ### Parts
 
-| Module           | Role                                                                                         |
-|------------------|----------------------------------------------------------------------------------------------|
-| `popup`          | Compose UI of the popup and the HTTP client for the `check`, `add`, `link`, `open` routes    |
-| `content-script` | Runs on the three sites: parses pages, listens to SteamDB, adds descriptions, shows messages |
-| `background`     | Service worker: watches `updatelist.php`, holds the queue, sends changes, asks the Steam API |
-| `chrome-api`     | `external` declarations for the Chrome APIs in use                                           |
+| Module           | Role                                                                                                              |
+|------------------|-------------------------------------------------------------------------------------------------------------------|
+| `popup`          | Compose UI of the popup and the HTTP client for the `check`, `add`, `link`, `open` routes                         |
+| `content-script` | Runs on the sites: parses pages, listens to SteamDB, adds descriptions, shows messages                            |
+| `background`     | Service worker: watches NovelUpdates and Steam store requests, holds the queue, sends changes, asks the Steam API |
+| `chrome-api`     | `external` declarations for the Chrome APIs in use                                                                |
 
 `feature-asian-media` and `feature-games` also have a `js` target: `commonMain` holds the DTOs shared with the application
 and `jsMain` holds the page parsers, and in `feature-games` also the reader of the Steam store API. The routes are

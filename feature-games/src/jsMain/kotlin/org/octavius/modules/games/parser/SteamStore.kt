@@ -12,8 +12,8 @@ import kotlinx.serialization.json.putJsonObject
 private external fun encodeURIComponent(value: String): String
 
 /**
- * Nazwy, krótkie opisy i tagi gier ze sklepu Steama. Oba endpointy działają bez klucza API. `GetItems` przyjmuje
- * wiele appid naraz, a grze bez polskiego opisu sam oddaje angielski.
+ * Nazwy, krótkie opisy, tagi i deskryptory treści gier ze sklepu Steama. Oba endpointy działają bez klucza API.
+ * `GetItems` przyjmuje wiele appid naraz, a grze bez polskiego opisu sam oddaje angielski.
  */
 object SteamStore {
     const val API_URL = "https://api.steampowered.com/"
@@ -25,7 +25,7 @@ object SteamStore {
     private const val TAG_COUNT = 5
     private val json = Json { ignoreUnknownKeys = true }
 
-    /** Adres zapytania o nazwy, opisy i [TAG_COUNT] najmocniejszych tagów gier [appIds]. */
+    /** Adres zapytania o nazwy, opisy, deskryptory treści i [TAG_COUNT] najmocniejszych tagów gier [appIds]. */
     fun itemsUrl(appIds: List<Int>): String {
         val input = buildJsonObject {
             putJsonArray("ids") { appIds.forEach { addJsonObject { put("appid", it) } } }
@@ -53,7 +53,8 @@ object SteamStore {
                 appId,
                 item.name?.ifBlank { null },
                 item.basicInfo?.shortDescription?.ifBlank { null },
-                item.tags.map { it.tagid }
+                item.tags.map { it.tagid },
+                item.contentDescriptorIds
             )
         }
 
@@ -62,8 +63,17 @@ object SteamStore {
         json.decodeFromString<TagListEnvelope>(body).response.tags.associate { it.tagid to it.name }
 }
 
-/** Gra [appId] w sklepie Steama. [tagIds] idą od najmocniejszego, ich nazwy daje [SteamStore.parseTagNames]. */
-class SteamStoreItem(val appId: Int, val name: String?, val description: String?, val tagIds: List<Int>)
+/**
+ * Gra [appId] w sklepie Steama. [tagIds] idą od najmocniejszego, ich nazwy daje [SteamStore.parseTagNames].
+ * [contentDescriptorIds] to deskryptory treści zadeklarowane przez twórcę.
+ */
+class SteamStoreItem(
+    val appId: Int,
+    val name: String?,
+    val description: String?,
+    val tagIds: List<Int>,
+    val contentDescriptorIds: List<Int>
+)
 
 @Serializable
 private class ItemsEnvelope(val response: ItemsResponse)
@@ -77,7 +87,8 @@ private class StoreItem(
     val success: Int = 0,
     val name: String? = null,
     @SerialName("basic_info") val basicInfo: BasicInfo? = null,
-    val tags: List<TagWeight> = emptyList()
+    val tags: List<TagWeight> = emptyList(),
+    @SerialName("content_descriptorids") val contentDescriptorIds: List<Int> = emptyList()
 )
 
 @Serializable

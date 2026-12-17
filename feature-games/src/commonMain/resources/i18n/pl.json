@@ -5,6 +5,16 @@
     "gameCount": "Liczba gier",
     "title": "Kategorie gier"
   },
+  "steam": {
+    "section": "Steam",
+    "contentDescriptors": "Deskryptory treści",
+    "tags": "Tagi (nazwy ze sklepu Steama po polsku)",
+    "someNudityOrSexualContent": "Trochę nagości lub treści seksualnych",
+    "frequentViolenceOrGore": "Częsta przemoc lub brutalność",
+    "adultOnlySexualContent": "Treści seksualne tylko dla dorosłych",
+    "frequentNudityOrSexualContent": "Częsta nagość lub treści seksualne",
+    "generalMatureContent": "Treści dla dorosłych"
+  },
   "home": {
     "title": "Gry - Strona główna",
     "mainText": "Moduł Gry",

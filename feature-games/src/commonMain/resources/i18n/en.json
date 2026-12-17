@@ -5,6 +5,16 @@
     "gameCount": "Game Count",
     "title": "Game Categories"
   },
+  "steam": {
+    "section": "Steam",
+    "contentDescriptors": "Content descriptors",
+    "tags": "Tags (names from the Polish Steam store)",
+    "someNudityOrSexualContent": "Some nudity or sexual content",
+    "frequentViolenceOrGore": "Frequent violence or gore",
+    "adultOnlySexualContent": "Adult only sexual content",
+    "frequentNudityOrSexualContent": "Frequent nudity or sexual content",
+    "generalMatureContent": "General mature content"
+  },
   "home": {
     "title": "Games - Home",
     "mainText": "Games Module",

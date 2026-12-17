@@ -1,7 +1,9 @@
 package org.octavius.contentscript
 
 import kotlinx.browser.window
-import kotlinx.serialization.json.Json
+import kotlinx.coroutines.DelicateCoroutinesApi
+import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.launch
 import org.octavius.extension.util.chrome
 import org.octavius.modules.games.parser.SteamDbParser
 import org.w3c.dom.MessageEvent
@@ -15,6 +17,7 @@ import org.w3c.dom.MessageEvent
  * Tak jak przy NovelUpdates przez `webRequest` się nie da: zapytanie do sklepu wychodzi z tła wtyczki
  * SteamDB, a zapytań innych wtyczek `webRequest` nie pokazuje.
  */
+@OptIn(DelicateCoroutinesApi::class)
 fun listenToSteamDbIgnores() {
     window.addEventListener("message", { event ->
         event as MessageEvent
@@ -24,15 +27,17 @@ fun listenToSteamDbIgnores() {
         if (data.request?.contentScriptQuery != "StoreIgnore") return@addEventListener
         val appId = (data.request.appid as? Number)?.toInt() ?: return@addEventListener
 
-        val ignore = SteamDbParser.ignoredGame(appId)
-        if (ignore == null) {
+        val name = SteamDbParser.ignoredGameName(appId)
+        if (name == null) {
             showToast("nie rozpoznałem gry $appId na tej stronie, nic nie wysłano", false)
             return@addEventListener
         }
-        // Tło trzyma kolejkę na czas, gdy aplikacja nie działa, i odpowiada komunikatem przez showAugustusToast.
-        val message: dynamic = js("({})")
-        message.action = "mirrorSteamIgnore"
-        message.ignore = Json.encodeToString(ignore)
-        chrome.runtime.sendMessage(message) { chrome.runtime.lastError }
+        GlobalScope.launch {
+            // Tło trzyma kolejkę na czas, gdy aplikacja nie działa, i odpowiada komunikatem przez showAugustusToast.
+            val message: dynamic = js("({})")
+            message.action = "mirrorSteamIgnore"
+            message.ignore = describeSteamIgnore(appId, name)
+            chrome.runtime.sendMessage(message) { chrome.runtime.lastError }
+        }
     })
 }
