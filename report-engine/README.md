@@ -223,7 +223,8 @@ manager.deleteConfiguration("Wide layout", "books_books")
 ```
 
 Applying a layout drops the filters, sorting and visibility of columns the report no longer has. Columns added since the
-layout was saved end up last and hidden.
+layout was saved end up last and hidden. The action columns are not part of a layout: they always come first and stay
+visible.
 
 The table and its types (`filter_config`, `sort_direction`, `sort_configuration`) come from a migration in this module,
 in the `public` sequence of the application.

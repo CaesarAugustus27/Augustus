@@ -173,13 +173,17 @@ class ReportHandler(
         }
 
         // Kolumny dodane później trafiają na koniec jako ukryte, bo zarządzanie kolumnami pokazuje tylko
-        // columnKeysOrder i inaczej nie dałoby się ich włączyć.
-        val columnOrder = configuration.columnOrder.filter { it in allColumnKeys } +
-                (allColumnKeys - configuration.columnOrder.toSet())
+        // columnKeysOrder i inaczej nie dałoby się ich włączyć. Kolumn specjalnych zarządzanie kolumnami nie
+        // pokazuje, więc układ o nich nie decyduje.
+        val specialColumnKeys = reportStructure.specialColumnKeys
+        val manageableColumnKeys = reportStructure.manageableColumnKeys
+        val columnOrder = specialColumnKeys +
+                configuration.columnOrder.filter { it in manageableColumnKeys } +
+                (manageableColumnKeys - configuration.columnOrder.toSet())
 
         return state.copy(
             pagination = state.pagination.copy(currentPage = 0, pageSize = configuration.pageSize),
-            visibleColumns = configuration.visibleColumns.filter { it in allColumnKeys }.toSet(),
+            visibleColumns = (specialColumnKeys + configuration.visibleColumns.filter { it in manageableColumnKeys }).toSet(),
             columnKeysOrder = columnOrder,
             sortOrder = configuration.sortOrder.filter { it.columnName in allColumnKeys }
                 .map { (columnName, sortDirection) -> columnName to sortDirection },

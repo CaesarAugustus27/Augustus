@@ -51,6 +51,9 @@ class ReportStructure(
      */
     val manageableColumnKeys: List<String> get() = initColumns.keys.toList()
 
+    /** Klucze kolumn specjalnych. Zawsze stoją na początku i są widoczne, niezależnie od zapisanego układu. */
+    val specialColumnKeys: List<String> get() = (columns.keys - initColumns.keys).toList()
+
     fun initSpecialColumns() {
         val specialColumns = mutableMapOf<String, ReportColumn>()
         if (rowActions.isNotEmpty()) {
