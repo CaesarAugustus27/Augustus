@@ -205,6 +205,34 @@ window stays open.
 `buildRowActions()` and `buildDefaultRowAction()` add the columns `_actions` and `_quick_action` in front of the data
 columns. They have a fixed width, can't be filtered or sorted, and don't appear in column management.
 
+### Selected rows
+
+`buildSelectionActions()` adds a column of checkboxes in front of the others. The checkbox in the header selects or
+clears the current page. With any row selected, a bar above the pagination shows their number and a button for each
+action:
+
+```kotlin
+override fun buildSelectionActions(): List<ReportSelectionAction> = listOf(
+    ReportSelectionAction(Tr.Action.remove(), Icons.Default.Delete) {
+        coroutineScope.launch {
+            deleteBooks(rows.map { it["id"] as Int })
+            finish() // clears the selection and reloads the data
+        }
+    }
+)
+```
+
+| Member           | Use                                                           |
+|------------------|---------------------------------------------------------------|
+| `rows`           | data of the selected rows, in the order they were selected    |
+| `onEvent`        | sends a `ReportEvent`                                         |
+| `coroutineScope` | scope for asynchronous work, with the same error handling     |
+| `finish()`       | clears the selection and reloads the data, for after a change |
+
+`minRows` disables the button until enough rows are selected. The selection survives paging, searching and filtering, so
+`rows` can hold rows that are not on the screen. A row is recognised by its `id` column. A query that names it
+differently overrides `getRowKey()`.
+
 ## Saved layouts
 
 A layout stores visible columns, column order, sort order, page size and the state of every filter. The configuration
@@ -223,8 +251,8 @@ manager.deleteConfiguration("Wide layout", "books_books")
 ```
 
 Applying a layout drops the filters, sorting and visibility of columns the report no longer has. Columns added since the
-layout was saved end up last and hidden. The action columns are not part of a layout: they always come first and stay
-visible.
+layout was saved end up last and hidden. The action and selection columns are not part of a layout: they always come
+first and stay visible.
 
 The table and its types (`filter_config`, `sort_direction`, `sort_configuration`) come from a migration in this module,
 in the `public` sequence of the application.
@@ -251,6 +279,7 @@ UI ──ReportEvent──▶ ReportHandler ──reduce──▶ ReportState �
 | `SearchQueryChanged`, `FilterChanged`, `ClearFilter` | yes          |
 | `PageChanged`, `PageSizeChanged`, `SortOrderChanged` | yes          |
 | `ColumnVisibilityChanged`, `ColumnOrderChanged`      | no           |
+| `SelectionChanged`                                   | no           |
 
 A new fetch cancels the previous one, whose result is then dropped. `ReportDataManager` first runs `COUNT(*)` on the
 filtered subquery and skips the main query when the count is zero. A database failure comes back as
@@ -270,7 +299,7 @@ report-engine/
 ├── column/
 │   ├── ReportColumn.kt             # Header, filter popup, cell rendering
 │   └── type/                       # One file per column type
-│       └── special/                # Action columns
+│       └── special/                # Action and selection columns
 │
 ├── filter/
 │   ├── Filter.kt                   # SQL fragment, NULL handling, list mode
@@ -279,7 +308,7 @@ report-engine/
 │
 ├── configuration/                  # Saved layouts: model, manager, dialog
 ├── management/                     # Column visibility and order, sort chips
-├── ui/                             # Search bar, pagination, table
+├── ui/                             # Search bar, selection bar, pagination, table
 │
 └── resources/
     ├── i18n/                       # en and pl translations

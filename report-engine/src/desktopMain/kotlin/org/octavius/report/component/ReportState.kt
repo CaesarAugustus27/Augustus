@@ -37,7 +37,10 @@ data class ReportState(
     // Wartości filtrów (tylko FilterData, nie Filter)
     val filterData: Map<String, FilterData> = emptyMap(),
     // Wyszukiwanie ogólne - w pasku na górze
-    val searchQuery: String = ""
+    val searchQuery: String = "",
+    //-----------------------------------------------------Zaznaczenie--------------------------------------------------
+    // Zaznaczone wiersze pod ich kluczami. Zmiana strony, filtra i wyszukiwania ich nie odznacza.
+    val selectedRows: Map<Any?, Map<String, Any?>> = emptyMap()
 ) {
 
 

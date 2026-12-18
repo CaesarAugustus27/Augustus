@@ -113,6 +113,7 @@ class ReportHandler(
             )
             is ReportEvent.ColumnOrderChanged -> currentState.copy(columnKeysOrder = event.newColumnOrder)
             is ReportEvent.ColumnVisibilityChanged -> currentState.copy(visibleColumns = event.newVisibleColumns)
+            is ReportEvent.SelectionChanged -> currentState.copy(selectedRows = event.newSelectedRows)
             is ReportEvent.ApplyConfiguration -> applyConfiguration(currentState, event.configuration)
             // Eventy które nie zmieniają stanu bezpośrednio
             is ReportEvent.Initialize -> currentState
@@ -134,11 +135,17 @@ class ReportHandler(
 
             when (result) {
                 is ReportDataResult.Success -> {
-                    // Sukces! Mamy dane i nową paginację.
-                    _state.value = _state.value.copy(
+                    // Sukces! Mamy dane i nową paginację. Zaznaczone wiersze, które przyszły ponownie, biorą nowe dane.
+                    val current = _state.value
+                    val selectedRows = if (current.selectedRows.isEmpty()) current.selectedRows else {
+                        val fresh = result.data.associateBy { it.getValue(reportStructure.rowKey) }
+                        current.selectedRows.mapValues { (key, row) -> fresh[key] ?: row }
+                    }
+                    _state.value = current.copy(
                         isLoading = false,
                         data = result.data,
-                        pagination = result.paginationState
+                        pagination = result.paginationState,
+                        selectedRows = selectedRows
                     )
                 }
                 is ReportDataResult.Failure -> {

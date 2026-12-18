@@ -118,6 +118,10 @@
       "savedConfigurations": "Zapisane konfiguracje:",
       "setAsDefault": "Ustaw jako domyślną"
     },
+    "selection": {
+      "selected": "Zaznaczone: {count}",
+      "clear": "Odznacz"
+    },
     "management": {
       "columnManagement": "Zarządzanie kolumnami"
     }

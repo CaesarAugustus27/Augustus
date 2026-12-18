@@ -17,6 +17,7 @@ import org.octavius.report.configuration.ReportConfigurationDialog
 import org.octavius.report.management.ColumnManagementPanel
 import org.octavius.report.ui.PaginationComponent
 import org.octavius.report.ui.ReportSearchBar
+import org.octavius.report.ui.SelectionBar
 import org.octavius.report.ui.table.ReportTable
 
 /**
@@ -53,7 +54,14 @@ fun ReportView(reportHandler: ReportHandler) {
                 )
             },
             bottomBar = {
-                PaginationComponent(state.pagination, onEvent = reportHandler::onEvent)
+                Column {
+                    SelectionBar(
+                        selectedRows = state.selectedRows,
+                        actions = reportHandler.reportStructure.selectionActions,
+                        onEvent = reportHandler::onEvent
+                    )
+                    PaginationComponent(state.pagination, onEvent = reportHandler::onEvent)
+                }
             }
         ) { innerPadding ->
             Column(modifier = Modifier.padding(innerPadding)) {

@@ -81,11 +81,11 @@ abstract class ReportColumn(
      * @param modifier Modyfikator Compose
      */
     @Composable
-    fun RenderHeader(
+    open fun RenderHeader(
         onEvent: (ReportEvent) -> Unit,
         columnKey: String,
         reportState: ReportState,
-        modifier: Modifier = Modifier
+        modifier: Modifier
     ) {
         val filterData = reportState.filterData[columnKey]
 

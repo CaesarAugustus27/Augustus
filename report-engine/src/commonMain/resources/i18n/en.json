@@ -118,6 +118,10 @@
       "savedConfigurations": "Saved configurations:",
       "setAsDefault": "Set as default"
     },
+    "selection": {
+      "selected": "Selected: {count}",
+      "clear": "Clear selection"
+    },
     "management": {
       "columnManagement": "Column management"
     }

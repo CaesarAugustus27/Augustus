@@ -8,9 +8,11 @@ import io.github.octaviusframework.client.query.join
 import io.github.octaviusframework.client.query.withParam
 import org.octavius.report.ReportMainAction
 import org.octavius.report.ReportRowAction
+import org.octavius.report.ReportSelectionAction
 import org.octavius.report.column.ReportColumn
 import org.octavius.report.column.type.special.ActionColumn
 import org.octavius.report.column.type.special.QuickActionColumn
+import org.octavius.report.column.type.special.SelectionColumn
 
 /**
  * Definicja struktury raportu - schemat określająca zapytania, kolumny i akcje.
@@ -31,6 +33,8 @@ import org.octavius.report.column.type.special.QuickActionColumn
  * @param rowActions Lista akcji dostępnych dla każdego wiersza.
  * @param defaultRowAction Domyślna akcja wykonywana po podwójnym kliknięciu wiersza.
  * @param mainActions Lista akcji głównych (np. "Dodaj nowy").
+ * @param selectionActions Lista akcji na zaznaczonych wierszach.
+ * @param rowKey Kolumna wyniku zapytania, która identyfikuje zaznaczony wiersz.
  * @param quickSearchMapper Opcjonalna funkcja mapująca tekst wyszukiwania na fragment zapytania.
  */
 class ReportStructure(
@@ -40,6 +44,8 @@ class ReportStructure(
     val rowActions: List<ReportRowAction> = emptyList(),
     val defaultRowAction: ReportRowAction? = null,
     val mainActions: List<ReportMainAction> = emptyList(),
+    val selectionActions: List<ReportSelectionAction> = emptyList(),
+    val rowKey: String = "id",
     private val quickSearchMapper: ((String) -> QueryFragment?)? = null
 ) {
     lateinit var columns: Map<String, ReportColumn>
@@ -56,6 +62,9 @@ class ReportStructure(
 
     fun initSpecialColumns() {
         val specialColumns = mutableMapOf<String, ReportColumn>()
+        if (selectionActions.isNotEmpty()) {
+            specialColumns["_selection"] = SelectionColumn(rowKey)
+        }
         if (rowActions.isNotEmpty()) {
             specialColumns["_actions"] = ActionColumn(rowActions)
         }
@@ -143,6 +152,8 @@ abstract class ReportStructureBuilder: KoinComponent {
             rowActions = buildRowActions(),
             defaultRowAction = buildDefaultRowAction(),
             mainActions = buildMainActions(),
+            selectionActions = buildSelectionActions(),
+            rowKey = getRowKey(),
             quickSearchMapper = { buildQuickSearch(it) }
         )
     }
@@ -179,6 +190,17 @@ abstract class ReportStructureBuilder: KoinComponent {
      * Domyślnie zwraca pustą listę.
      */
     open fun buildMainActions(): List<ReportMainAction> = emptyList()
+
+    /**
+     * Buduje i zwraca listę akcji na zaznaczonych wierszach.
+     * Domyślnie zwraca pustą listę, a raport nie ma wtedy kolumny z checkboxami.
+     */
+    open fun buildSelectionActions(): List<ReportSelectionAction> = emptyList()
+
+    /**
+     * Zwraca nazwę kolumny wyniku zapytania, która identyfikuje wiersz przy zaznaczaniu.
+     */
+    open fun getRowKey(): String = "id"
 
     /**
      * Buduje fragment zapytania dla szybkiego wyszukiwania.
