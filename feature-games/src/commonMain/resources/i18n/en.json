@@ -63,6 +63,16 @@
     "series": "Series",
     "status": "Status"
   },
+  "merge": {
+    "action": "Merge",
+    "title": "Which game stays?",
+    "description": "The others disappear, and their data moves to it. This can't be undone."
+  },
+  "assignSeries": {
+    "action": "Set series",
+    "title": "Series for the selected games: {count}",
+    "series": "Series (replaces the current one)"
+  },
   "report": {
     "newGame": "New Game",
     "newSeries": "New Series",

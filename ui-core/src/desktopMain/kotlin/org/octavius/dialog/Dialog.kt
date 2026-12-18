@@ -1,5 +1,6 @@
 package org.octavius.dialog
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -18,7 +19,12 @@ fun DialogWrapper(config: DialogConfig?) {
         AlertDialog(
             onDismissRequest = config.onDismiss,
             title = { Text(text = config.title, color = config.titleColor ?: Color.Unspecified) },
-            text = { Text(text = config.text, color = config.textColor ?: Color.Unspecified) },
+            text = {
+                Column {
+                    Text(text = config.text, color = config.textColor ?: Color.Unspecified)
+                    config.content?.invoke()
+                }
+            },
             confirmButton = {
                 config.confirmButtonText?.let { text ->
                     TextButton(

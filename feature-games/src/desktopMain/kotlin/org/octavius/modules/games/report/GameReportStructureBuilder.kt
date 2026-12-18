@@ -1,15 +1,25 @@
 package org.octavius.modules.games.report
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.CallMerge
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Bookmark
 import io.github.octaviusframework.client.query.QueryFragment
+import io.github.octaviusframework.driver.concurrent.OctaviusDispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.octavius.domain.game.GameStatus
+import org.octavius.modules.games.form.assignseries.ui.AssignSeriesScreen
 import org.octavius.modules.games.form.game.ui.GameFormScreen
 import org.octavius.modules.games.form.series.ui.GameSeriesFormScreen
 import org.octavius.modules.games.localization.GamesTr
+import org.octavius.modules.games.merge.planGameMerge
+import org.octavius.modules.games.merge.showGameMergeDialog
 import org.octavius.navigation.AppRouter
+import org.octavius.report.ReportEvent
 import org.octavius.report.ReportMainAction
 import org.octavius.report.ReportRowAction
+import org.octavius.report.ReportSelectionAction
 import org.octavius.report.column.ReportColumn
 import org.octavius.report.column.type.EnumColumn
 import org.octavius.report.column.type.InstantColumn
@@ -83,6 +93,27 @@ class GameReportStructureBuilder(
         }
     }
 
+
+    override fun buildSelectionActions(): List<ReportSelectionAction> = listOf(
+        ReportSelectionAction(GamesTr.AssignSeries.action(), Icons.Default.Bookmark) {
+            AppRouter.navigateTo(
+                AssignSeriesScreen.create(rows.map { it["id"] as Int }) {
+                    onEvent(ReportEvent.SelectionChanged(emptyMap()))
+                }
+            )
+        },
+        ReportSelectionAction(GamesTr.Merge.action(), Icons.AutoMirrored.Filled.CallMerge, minRows = 2) {
+            showGameMergeDialog(rows) { keptId ->
+                coroutineScope.launch {
+                    val duplicateIds = rows.map { it["id"] as Int } - keptId
+                    withContext(OctaviusDispatchers.Virtual) {
+                        db.executeTransactionPlan(planGameMerge(keptId, duplicateIds))
+                    }
+                    finish()
+                }
+            }
+        }
+    )
 
     override fun buildMainActions(): List<ReportMainAction> = listOf(
         ReportMainAction(GamesTr.Report.newGame(), Icons.Default.Add) {

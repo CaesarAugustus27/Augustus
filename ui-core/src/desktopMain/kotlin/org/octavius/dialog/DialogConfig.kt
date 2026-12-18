@@ -1,5 +1,6 @@
 package org.octavius.dialog
 
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import io.github.octaviusframework.driver.exception.OctaviusException
 import org.octavius.localization.Tr
@@ -15,6 +16,7 @@ import org.octavius.localization.Tr
  * @param onDismiss Lambda, która zostanie wykonana po kliknięciu "Anuluj" lub zamknięciu dialogu.
  * @param titleColor Kolor tytułu (opcjonalny).
  * @param textColor Kolor tekstu (opcjonalny).
+ * @param content Własna treść pod tekstem (opcjonalna).
  */
 data class DialogConfig(
     val title: String,
@@ -24,7 +26,8 @@ data class DialogConfig(
     val dismissButtonText: String? = Tr.Action.cancel(),
     val onDismiss: () -> Unit,
     val titleColor: Color? = null,
-    val textColor: Color? = null
+    val textColor: Color? = null,
+    val content: (@Composable () -> Unit)? = null
 )
 
 /**

@@ -63,6 +63,16 @@
     "series": "Seria",
     "status": "Status"
   },
+  "merge": {
+    "action": "Scal",
+    "title": "Która gra zostaje?",
+    "description": "Pozostałe znikną, a ich dane przejdą na nią. Tego nie da się cofnąć."
+  },
+  "assignSeries": {
+    "action": "Nadaj serię",
+    "title": "Seria dla zaznaczonych gier: {count}",
+    "series": "Seria (zastąpi dotychczasową)"
+  },
   "report": {
     "newGame": "Nowa gra",
     "newSeries": "Nowa seria",

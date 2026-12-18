@@ -199,6 +199,11 @@ Roman numerals as digits, so "Baldur's Gate II: Enhanced Edition" matches "Baldu
 counts as a separate game. A game outside Trash is never matched this way, so ignoring its remaster keeps its play time
 and ratings. The rule is the function `games.name_without_edition`.
 
+Duplicates the rule misses are merged by hand: select them in the games report, click "Merge" and choose the game that
+stays. The others are deleted. Their appids and categories are added to the game that stays. The series, play time,
+ratings and characters move only where that game has none. A game in Trash or waiting to be played takes the status of a
+duplicate that got further.
+
 The game also gets categories from Steam. With each ignore the extension sends the game's content descriptors and five
 strongest tags from the Steam store, and the Steam section of the category form says which descriptors and tags give
 that category. Tags are compared by their Polish name, without regard to case. A category the game already has stays,
