@@ -187,11 +187,17 @@ for "played elsewhere" and undoing an ignore send nothing. The application then 
 
 1. The appid is known: the status changes.
 2. Exactly one game has this name: the appid is linked and the status changes. A game can have several appids.
-3. No game has this name: a new game is created with the appid.
-4. Several games have this name: nothing is saved, and the message lists the candidates.
+3. Several games have this name: nothing is saved, and the message lists the candidates.
+4. Exactly one game has this name once the edition is left out, and it is already in Trash: the appid is linked.
+5. Anything else: a new game is created with the appid.
 
 Names are compared by letters and digits alone, without regard to case, because Steam adds ™, ® and emoji. These are also
 removed from the name of a new game. The status is always Trash, and the game's play time and ratings are deleted.
+
+Leaving the edition out drops endings such as "Remastered", "Director's Cut" or "Game of the Year Edition" and reads
+Roman numerals as digits, so "Baldur's Gate II: Enhanced Edition" matches "Baldur's Gate 2". A remake or a VR version
+counts as a separate game. A game outside Trash is never matched this way, so ignoring its remaster keeps its play time
+and ratings. The rule is the function `games.name_without_edition`.
 
 The game also gets categories from Steam. With each ignore the extension sends the game's content descriptors and five
 strongest tags from the Steam store, and the Steam section of the category form says which descriptors and tags give

@@ -85,6 +85,9 @@ class GamesApi : ApiModule, KoinComponent {
  *   samych literach i cyfrach, bez wielkości liter, bo Steam i baza różnią się interpunkcją, znakami
  *   ™ ® ©, emoji i apostrofami („Watch_Dogs® 2” to „Watch Dogs 2”). Nazwa gry jest unikalna, więc ta
  *   sama nazwa to ta sama gra, także gdy ma już inny appid (np. wydanie pod nowym appid),
+ * - bez gry o tej nazwie dokładnie jedna o tej samej nazwie bez dopisku wydania (`games.name_without_edition`),
+ *   i to już w koszu: podpięcie appid. Gra poza koszem zostaje nietknięta, bo zignorowane wydanie nie może
+ *   skasować jej czasu gry i ocen,
  * - nic nie pasuje: nowa gra z appid,
  * - kilka gier o tej nazwie (duplikaty różniące się interpunkcją) jest niejednoznaczne i nic nie zapisuje.
  *
@@ -101,11 +104,27 @@ WITH known AS (
     WHERE site = 'STEAM'
       AND external_id = @appId
 ),
-     candidates AS (
+     same_name AS (
          SELECT g.id, g.name
          FROM games.games g
          WHERE lower(regexp_replace(g.name, '[^[:alnum:]]+', '', 'g')) = lower(regexp_replace(@name, '[^[:alnum:]]+', '', 'g'))
            AND NOT EXISTS (SELECT 1 FROM known)
+     ),
+     other_editions AS (
+         SELECT g.id, g.name, g.status
+         FROM games.games g
+         WHERE games.name_without_edition(g.name) = games.name_without_edition(@name)
+           AND NOT EXISTS (SELECT 1 FROM known)
+           AND NOT EXISTS (SELECT 1 FROM same_name)
+     ),
+     candidates AS (
+         SELECT id, name
+         FROM same_name
+         UNION ALL
+         SELECT id, name
+         FROM other_editions
+         WHERE status = 'TRASH'
+           AND (SELECT count(*) FROM other_editions) = 1
      ),
      decision AS (
          SELECT CASE
