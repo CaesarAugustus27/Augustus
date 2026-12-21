@@ -13,6 +13,7 @@ import kotlin.js.Promise
 
 private const val NOVEL_UPDATES_LIST_MOVE_URL = "http://localhost:8080/api/asian-media/novelupdates/list-move"
 private const val STEAM_IGNORE_URL = "http://localhost:8080/api/games/steam/ignore"
+private const val STEAM_PLAYED_ELSEWHERE_URL = "http://localhost:8080/api/games/steam/played-elsewhere"
 private const val STEAM_API_URL = "https://api.steampowered.com/"
 private const val PENDING_KEY = "pendingRequests"
 
@@ -22,9 +23,12 @@ external fun fetch(input: String, init: dynamic): Promise<dynamic>
 // zmienia i wysyła jedna korutyna naraz.
 private val queueLock = Mutex()
 
-// Appid zignorowań w sklepie Steama od wysłania zapytania do odpowiedzi, po requestId. Treść formularza
-// widać tylko przed wysłaniem, a wynik dopiero po odpowiedzi.
-private val pendingStoreIgnores = mutableMapOf<String, Int>()
+// Zignorowania w sklepie Steama od wysłania zapytania do odpowiedzi, po requestId. Treść formularza widać
+// tylko przed wysłaniem, a wynik dopiero po odpowiedzi.
+private val pendingStoreIgnores = mutableMapOf<String, StoreIgnore>()
+
+/** Gra [appId] zignorowana w sklepie; [url] to trasa Augustusa dla jej powodu. */
+private class StoreIgnore(val appId: Int, val url: String)
 
 /**
  * Tło wtyczki: przekazuje aplikacji zmiany zrobione na stronach, tak żeby Augustus je powtórzył.
@@ -35,7 +39,7 @@ private val pendingStoreIgnores = mutableMapOf<String, Int>()
  *   przysyła tutaj gotowy opis gry.
  * - Gry zignorowane w sklepie Steama. Stare i nowe (React) widoki sklepu ignorują grę przez ten sam
  *   adres `recommended/ignorerecommendation`, więc wystarczy go obserwować; nazwę gry dopisuje content
- *   script.
+ *   script. „Nie interesuje mnie” idzie do kosza, a „grałem gdzie indziej” tylko podpina appid.
  *
  * Zmiana, której nie udało się wysłać, bo Augustus nie działa, czeka w `chrome.storage` i idzie przy
  * następnej zmianie albo następnym starcie tła.
@@ -115,17 +119,22 @@ private fun onUpdateList(details: WebRequestDetails) {
 
 private fun onStoreIgnoreSent(details: WebRequestDetails) {
     val form = details.requestBody?.formData ?: return
-    // remove=1 cofa zignorowanie. Do kosza idzie tylko powód „nie interesuje mnie” (0, także bez pola),
-    // bo powód 2, „grałem gdzie indziej”, dostają gry zagrane.
+    // remove=1 cofa zignorowanie. Do kosza idzie tylko powód „nie interesuje mnie” (0, także bez pola). Powód 2,
+    // „grałem gdzie indziej”, dostają gry zagrane, więc te tylko dostają appid.
     if (formValue(form, "remove") == "1") return
-    if ((formValue(form, "ignore_reason") ?: "0") != "0") return
+    val url = when (formValue(form, "ignore_reason") ?: "0") {
+        "0" -> STEAM_IGNORE_URL
+        "2" -> STEAM_PLAYED_ELSEWHERE_URL
+        else -> return
+    }
     val appId = formValue(form, "appid")?.toIntOrNull() ?: return
-    pendingStoreIgnores[details.requestId] = appId
+    pendingStoreIgnores[details.requestId] = StoreIgnore(appId, url)
 }
 
 private fun onStoreIgnore(details: WebRequestDetails) {
-    val appId = pendingStoreIgnores.remove(details.requestId) ?: return
+    val storeIgnore = pendingStoreIgnores.remove(details.requestId) ?: return
     if (details.statusCode != 200 || details.tabId < 0) return
+    val appId = storeIgnore.appId
 
     val question: dynamic = js("({})")
     question.action = "describeSteamStoreIgnore"
@@ -137,7 +146,7 @@ private fun onStoreIgnore(details: WebRequestDetails) {
             toast(details.tabId, "Steam nie podał nazwy gry $appId, nic nie wysłano", false)
             return@sendMessage
         }
-        send(STEAM_IGNORE_URL, ignore, details.tabId)
+        send(storeIgnore.url, ignore, details.tabId)
     }
 }
 

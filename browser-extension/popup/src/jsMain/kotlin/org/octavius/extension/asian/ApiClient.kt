@@ -1,12 +1,10 @@
 package org.octavius.extension.asian
 
-import io.ktor.client.*
 import io.ktor.client.call.*
-import io.ktor.client.plugins.contentnegotiation.*
 import io.ktor.client.request.*
 import io.ktor.http.*
-import io.ktor.serialization.kotlinx.json.*
-import kotlinx.serialization.json.Json
+import org.octavius.extension.app.AUGUSTUS_URL
+import org.octavius.extension.app.augustusClient
 import org.octavius.extension.localization.PopupTr
 import org.octavius.modules.asian.model.PublicationAddRequest
 import org.octavius.modules.asian.model.PublicationAddResponse
@@ -18,32 +16,21 @@ import org.octavius.modules.asian.model.TitleOpenRequest
 
 object ApiClient {
 
-    private const val BASE_URL = "http://localhost:8080"
-
-    private val client = HttpClient {
-        install(ContentNegotiation) {
-            json(Json {
-                ignoreUnknownKeys = true
-                isLenient = true
-            })
-        }
-    }
-
     suspend fun addPublication(request: PublicationAddRequest): PublicationAddResponse {
         return try {
-            client.post("$BASE_URL/api/asian-media/add") {
+            augustusClient.post("$AUGUSTUS_URL/api/asian-media/add") {
                 contentType(ContentType.Application.Json)
                 setBody(request)
             }.body()
         } catch (e: Exception) {
             println("Błąd API: ${e.message}")
-            PublicationAddResponse(success = false, message = PopupTr.AsianMedia.noConnection())
+            PublicationAddResponse(success = false, message = PopupTr.Common.noConnection())
         }
     }
 
     suspend fun checkPublicationExistence(request: PublicationCheckRequest): PublicationCheckResponse {
         return try {
-            client.post("$BASE_URL/api/asian-media/check") {
+            augustusClient.post("$AUGUSTUS_URL/api/asian-media/check") {
                 contentType(ContentType.Application.Json)
                 setBody(request)
             }.body()
@@ -55,19 +42,19 @@ object ApiClient {
 
     suspend fun linkPublication(request: PublicationLinkRequest): PublicationLinkResponse {
         return try {
-            client.post("$BASE_URL/api/asian-media/link") {
+            augustusClient.post("$AUGUSTUS_URL/api/asian-media/link") {
                 contentType(ContentType.Application.Json)
                 setBody(request)
             }.body()
         } catch (e: Exception) {
             println("Błąd API (/link): ${e.message}")
-            PublicationLinkResponse(success = false, message = PopupTr.AsianMedia.noConnection())
+            PublicationLinkResponse(success = false, message = PopupTr.Common.noConnection())
         }
     }
 
     suspend fun openTitle(request: TitleOpenRequest): Boolean {
         return try {
-            client.post("$BASE_URL/api/asian-media/open") {
+            augustusClient.post("$AUGUSTUS_URL/api/asian-media/open") {
                 contentType(ContentType.Application.Json)
                 setBody(request)
             }.status.isSuccess()

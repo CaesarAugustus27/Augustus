@@ -12,20 +12,19 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
+import org.octavius.extension.app.ActionButton
+import org.octavius.extension.app.InfoRow
+import org.octavius.extension.app.StatusCard
+import org.octavius.extension.app.StatusMessage
 import org.octavius.extension.localization.PopupTr
 import org.octavius.modules.asian.model.AsianPublicationData
 import org.octavius.modules.asian.model.PublicationAddRequest
 import org.octavius.modules.asian.model.PublicationCheckRequest
 import org.octavius.modules.asian.model.PublicationCheckResponse
 import org.octavius.modules.asian.model.PublicationLinkRequest
-import org.octavius.modules.asian.model.PublicationSummary
 import org.octavius.modules.asian.model.TitleOpenRequest
 import org.octavius.navigation.Screen
 
@@ -88,7 +87,7 @@ class AsianMediaAddScreen(private val data: AsianPublicationData) : Screen {
         ) {
             // Header
             Text(
-                PopupTr.AsianMedia.header(),
+                PopupTr.Common.header(),
                 style = MaterialTheme.typography.headlineSmall.copy(
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
@@ -96,7 +95,7 @@ class AsianMediaAddScreen(private val data: AsianPublicationData) : Screen {
             )
 
             Text(
-                PopupTr.AsianMedia.source(data.source),
+                PopupTr.Common.source(data.source),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(bottom = 16.dp)
@@ -108,9 +107,8 @@ class AsianMediaAddScreen(private val data: AsianPublicationData) : Screen {
                 if (check.byExternalId) {
                     StatusCard(
                         icon = Icons.Default.CheckCircle,
-                        heading = PopupTr.AsianMedia.alreadyInDatabase(),
-                        title = check.matchedTitle ?: PopupTr.AsianMedia.unknownTitle(),
-                        publications = check.publications,
+                        heading = PopupTr.Common.alreadyInDatabase(),
+                        lines = foundLines(check),
                         container = MaterialTheme.colorScheme.primaryContainer,
                         content = MaterialTheme.colorScheme.onPrimaryContainer
                     )
@@ -118,8 +116,7 @@ class AsianMediaAddScreen(private val data: AsianPublicationData) : Screen {
                     StatusCard(
                         icon = Icons.Default.Warning,
                         heading = PopupTr.AsianMedia.similarTitleInDatabase(),
-                        title = check.matchedTitle ?: PopupTr.AsianMedia.unknownTitle(),
-                        publications = check.publications,
+                        lines = foundLines(check),
                         container = MaterialTheme.colorScheme.tertiaryContainer,
                         content = MaterialTheme.colorScheme.onTertiaryContainer
                     )
@@ -170,17 +167,17 @@ class AsianMediaAddScreen(private val data: AsianPublicationData) : Screen {
             // Action Buttons
             val titleId = check?.titleId
             when {
-                check == null -> ActionButton(PopupTr.AsianMedia.checking(), enabled = false, isLoading = true) {}
+                check == null -> ActionButton(PopupTr.Common.checking(), enabled = false, isLoading = true) {}
 
-                check.byExternalId && titleId != null -> ActionButton(PopupTr.AsianMedia.openInAugustus(), !isLoading, isLoading) {
+                check.byExternalId && titleId != null -> ActionButton(PopupTr.Common.openInAugustus(), !isLoading, isLoading) {
                     runAction {
-                        if (ApiClient.openTitle(TitleOpenRequest(titleId))) Pair(PopupTr.AsianMedia.opened(), true)
-                        else Pair(PopupTr.AsianMedia.noConnection(), false)
+                        if (ApiClient.openTitle(TitleOpenRequest(titleId))) Pair(PopupTr.Common.opened(), true)
+                        else Pair(PopupTr.Common.noConnection(), false)
                     }
                 }
 
                 check.found && titleId != null -> {
-                    ActionButton(PopupTr.AsianMedia.linkTo(check.matchedTitle ?: PopupTr.AsianMedia.unknownTitle()), !isLoading && data.titles.isNotEmpty(), isLoading) {
+                    ActionButton(PopupTr.Common.linkTo(check.matchedTitle ?: PopupTr.AsianMedia.unknownTitle()), !isLoading && data.titles.isNotEmpty(), isLoading) {
                         runAction {
                             val response = ApiClient.linkPublication(
                                 PublicationLinkRequest(
@@ -204,100 +201,20 @@ class AsianMediaAddScreen(private val data: AsianPublicationData) : Screen {
                     }
                 }
 
-                else -> ActionButton(PopupTr.AsianMedia.addToAugustus(), !isLoading && data.titles.isNotEmpty(), isLoading) {
+                else -> ActionButton(PopupTr.Common.addToAugustus(), !isLoading && data.titles.isNotEmpty(), isLoading) {
                     runAction(addAsNew)
                 }
             }
 
             // Status Message
-            statusMessage?.let { (message, isSuccess) ->
-                val color = if (isSuccess) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
-                Text(
-                    message,
-                    color = color,
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(top = 8.dp),
-                    fontSize = 12.sp
-                )
-            }
+            statusMessage?.let { (message, isSuccess) -> StatusMessage(message, isSuccess) }
         }
     }
 
-    @Composable
-    private fun ActionButton(label: String, enabled: Boolean, isLoading: Boolean, onClick: () -> Unit) {
-        Button(
-            onClick = onClick,
-            enabled = enabled,
-            modifier = Modifier.fillMaxWidth().height(48.dp),
-            shape = RoundedCornerShape(8.dp)
-        ) {
-            if (isLoading) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(24.dp),
-                    color = MaterialTheme.colorScheme.onPrimary,
-                    strokeWidth = 2.dp
-                )
-            } else {
-                Text(label, fontWeight = FontWeight.Bold, maxLines = 1)
-            }
-        }
-    }
-
-    @Composable
-    private fun StatusCard(
-        icon: ImageVector,
-        heading: String,
-        title: String,
-        publications: List<PublicationSummary>,
-        container: Color,
-        content: Color
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(8.dp))
-                .background(container)
-                .padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = heading,
-                tint = content,
-                modifier = Modifier.size(24.dp)
-            )
-            Spacer(modifier = Modifier.width(12.dp))
-            Column {
-                Text(
-                    heading,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = content,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    PopupTr.AsianMedia.found(title),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = content
-                )
-                if (publications.isNotEmpty()) {
-                    Text(
-                        publications.joinToString(" · ") { "${it.type.toDisplayString()}: ${it.status.toDisplayString()}" },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = content
-                    )
-                }
-            }
-        }
-    }
-
-    @Composable
-    private fun InfoRow(label: String, value: String) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(value, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium)
-        }
-    }
+    /** Znaleziony tytuł i, jeśli ma, jego publikacje ze statusami. */
+    private fun foundLines(check: PublicationCheckResponse): List<String> = listOfNotNull(
+        PopupTr.AsianMedia.found(check.matchedTitle ?: PopupTr.AsianMedia.unknownTitle()),
+        check.publications.takeIf { it.isNotEmpty() }
+            ?.joinToString(" · ") { "${it.type.toDisplayString()}: ${it.status.toDisplayString()}" }
+    )
 }

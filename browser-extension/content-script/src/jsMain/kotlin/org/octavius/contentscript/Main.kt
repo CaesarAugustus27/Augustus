@@ -11,6 +11,7 @@ import org.octavius.shared.contract.Parser
 import org.octavius.extension.util.chrome
 import org.octavius.modules.asian.parser.MangaUpdatesParser
 import org.octavius.modules.asian.parser.NovelUpdatesParser
+import org.octavius.modules.games.parser.SteamGamePageParser
 
 @OptIn(DelicateCoroutinesApi::class)
 fun main() {
@@ -25,7 +26,8 @@ fun main() {
 
     val availableParsers: List<Parser<*>> = listOf(
         MangaUpdatesParser,
-        NovelUpdatesParser
+        NovelUpdatesParser,
+        SteamGamePageParser(::describeSteamGame)
     )
 
     chrome.runtime.onMessage.addListener { message, _, sendResponse ->
@@ -69,7 +71,7 @@ fun main() {
             // Tło wtyczki podsłuchało zignorowanie gry w sklepie Steama i pyta o jej nazwę i tagi. null, gdy
             // Steam nie podał nazwy - tło da wtedy znać, że nic nie wysłało.
             "describeSteamStoreIgnore" -> GlobalScope.launch {
-                sendResponse(describeSteamIgnore(message.appId as Int))
+                sendResponse(describeSteamGame(message.appId as Int)?.let { Json.encodeToString(it) })
             }
 
             "showAugustusToast" -> showToast(message.text as String, message.saved as Boolean, message.warning == true)

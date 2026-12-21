@@ -16,6 +16,7 @@ import kotlinx.browser.window
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.serialization.json.Json
 import org.octavius.extension.asian.AsianMediaExtensionModule
+import org.octavius.extension.games.GamesExtensionModule
 import org.octavius.extension.localization.PopupTr
 import org.octavius.extension.util.chrome
 import org.octavius.navigation.Screen
@@ -31,7 +32,8 @@ fun main() {
 
     // Moduły wtyczki
     val extensionModules: List<ExtensionModule> = listOf(
-        AsianMediaExtensionModule
+        AsianMediaExtensionModule,
+        GamesExtensionModule
     )
     val modulesById = extensionModules.associateBy { it.id }
     // Wtyczka

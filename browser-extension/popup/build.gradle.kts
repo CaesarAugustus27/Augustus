@@ -30,6 +30,7 @@ kotlin {
                 implementation(libs.ktor.serialization.kotlinx.json)
 
                 implementation(projects.featureAsianMedia)
+                implementation(projects.featureGames)
             }
         }
     }

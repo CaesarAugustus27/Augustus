@@ -4,6 +4,7 @@ import kotlinx.browser.window
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
 import org.octavius.extension.util.chrome
 import org.octavius.modules.games.parser.SteamDbParser
 import org.w3c.dom.MessageEvent
@@ -36,7 +37,7 @@ fun listenToSteamDbIgnores() {
             // Tło trzyma kolejkę na czas, gdy aplikacja nie działa, i odpowiada komunikatem przez showAugustusToast.
             val message: dynamic = js("({})")
             message.action = "mirrorSteamIgnore"
-            message.ignore = describeSteamIgnore(appId, name)
+            message.ignore = describeSteamGame(appId, name)?.let { Json.encodeToString(it) }
             chrome.runtime.sendMessage(message) { chrome.runtime.lastError }
         }
     })

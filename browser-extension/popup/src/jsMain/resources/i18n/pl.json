@@ -6,10 +6,18 @@
     "moduleNotFound": "Nie znaleziono modułu obsługującego: {module}",
     "processingError": "Wystąpił błąd podczas przetwarzania danych przez moduł."
   },
-  "asianMedia": {
+  "common": {
     "header": "Augustus Helper",
     "source": "Źródło: {source}",
     "alreadyInDatabase": "Już w bazie",
+    "checking": "Sprawdzam...",
+    "openInAugustus": "Otwórz w Augustusie",
+    "opened": "Otwarto w aplikacji",
+    "linkTo": "Podepnij do „{title}”",
+    "noConnection": "Nie można połączyć się z serwerem Augustus. Upewnij się, że aplikacja jest uruchomiona.",
+    "addToAugustus": "Dodaj do Augustusa"
+  },
+  "asianMedia": {
     "similarTitleInDatabase": "Podobny tytuł w bazie!",
     "unknownTitle": "Nieznany tytuł",
     "found": "Znaleziono: \"{title}\"",
@@ -19,12 +27,14 @@
     "language": "Język",
     "identifier": "Identyfikator",
     "noIdentifier": "brak",
-    "checking": "Sprawdzam...",
-    "openInAugustus": "Otwórz w Augustusie",
-    "opened": "Otwarto w aplikacji",
-    "linkTo": "Podepnij do „{title}”",
-    "addAsNew": "Dodaj jako nowy tytuł",
-    "addToAugustus": "Dodaj do Augustusa",
-    "noConnection": "Nie można połączyć się z serwerem Augustus. Upewnij się, że aplikacja jest uruchomiona."
+    "addAsNew": "Dodaj jako nowy tytuł"
+  },
+  "games": {
+    "similarGame": "Podobna gra w bazie",
+    "notInDatabase": "Tej gry nie ma w bazie",
+    "game": "„{name}”: {status}",
+    "name": "Nazwa",
+    "appId": "appid",
+    "addAsNew": "Dodaj jako nową grę"
   }
 }

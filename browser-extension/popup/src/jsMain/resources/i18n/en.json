@@ -6,10 +6,18 @@
     "moduleNotFound": "Handler module not found: {module}",
     "processingError": "Error occurred during data processing by module."
   },
-  "asianMedia": {
+  "common": {
     "header": "Augustus Helper",
     "source": "Source: {source}",
     "alreadyInDatabase": "Already in the database",
+    "checking": "Checking...",
+    "openInAugustus": "Open in Augustus",
+    "opened": "Opened in the app",
+    "linkTo": "Link to \"{title}\"",
+    "noConnection": "Cannot connect to the Augustus server. Make sure the application is running.",
+    "addToAugustus": "Add to Augustus"
+  },
+  "asianMedia": {
     "similarTitleInDatabase": "Similar title in the database!",
     "unknownTitle": "Unknown title",
     "found": "Found: \"{title}\"",
@@ -19,12 +27,14 @@
     "language": "Language",
     "identifier": "Identifier",
     "noIdentifier": "none",
-    "checking": "Checking...",
-    "openInAugustus": "Open in Augustus",
-    "opened": "Opened in the app",
-    "linkTo": "Link to \"{title}\"",
-    "addAsNew": "Add as a new title",
-    "addToAugustus": "Add to Augustus",
-    "noConnection": "Cannot connect to the Augustus server. Make sure the application is running."
+    "addAsNew": "Add as a new title"
+  },
+  "games": {
+    "similarGame": "Similar game in the database",
+    "notInDatabase": "This game is not in the database",
+    "game": "\"{name}\": {status}",
+    "name": "Name",
+    "appId": "appid",
+    "addAsNew": "Add as a new game"
   }
 }
