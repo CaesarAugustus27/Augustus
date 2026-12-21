@@ -88,7 +88,6 @@ class BookFormDataManager : DatabaseFormDataManager() {
                     .returning("id")
                     .asStep()
                     .fetchField<Int>(bookData)
-                    .value()
             }
 
             // =================================================================================

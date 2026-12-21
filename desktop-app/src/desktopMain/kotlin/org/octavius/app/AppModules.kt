@@ -58,9 +58,6 @@ fun databaseModule(featureSchemas: List<String>) = module {
             migrateDatabase(dataSource, featureSchemas)
 
             OctaviusClient.fromDataSource(dataSource, ownsDataSource = true).apply {
-                // Tworzy public.dynamic_dto wraz z konstruktorami i przeładowuje katalog typów.
-                dynamicTypes.install()
-
                 execute {
                     typeManager.registerParameterConverter(CleanStringParameterConverter)
                     typeManager.registerResultConverter(PgIntervalAsDurationConverter)

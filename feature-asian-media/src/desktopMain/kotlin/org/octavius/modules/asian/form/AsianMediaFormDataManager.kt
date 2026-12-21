@@ -97,7 +97,6 @@ class AsianMediaFormDataManager : DatabaseFormDataManager() {
                     .returning("id")
                     .asStep()
                     .fetchField<Int>(titleData)
-                    .value()
             }
 
             // =================================================================================
@@ -154,7 +153,6 @@ class AsianMediaFormDataManager : DatabaseFormDataManager() {
                     .returning("id")
                     .asStep()
                     .fetchField<Int>(publicationData)
-                    .value()
 
                 addPublicationVolumesUpdateOperation(plan, rowData, newPublicationIdRef)
             }

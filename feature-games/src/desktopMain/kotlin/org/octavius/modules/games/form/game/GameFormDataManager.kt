@@ -141,7 +141,6 @@ class GameFormDataManager : DatabaseFormDataManager() {
                     .returning("id")
                     .asStep()
                     .fetchField<Int>(gameData) // Używamy fetchField, bo chcemy pojedynczą wartość
-                    .value()
             }
 
             val status = formResultData.getCurrentAs<GameStatus>("basic_info/status")

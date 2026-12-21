@@ -164,7 +164,7 @@ class AsianMediaApi : ApiModule, KoinComponent {
                     "publication_type" to request.type,
                     "status" to PublicationStatus.Trash,
                     "track_progress" to false,
-                    "title_id" to titleIdHandle.value()
+                    "title_id" to titleIdHandle
                 )
                 insertInto("asian_media.publications")
                     .values(publicationData)
@@ -174,7 +174,7 @@ class AsianMediaApi : ApiModule, KoinComponent {
                 // Krok 3: Identyfikator serii na stronie, z której dodajemy - po nim popup rozpozna ją następnym razem
                 request.externalId?.let { externalId ->
                     val externalIdData = mapOf(
-                        "title_id" to titleIdHandle.value(),
+                        "title_id" to titleIdHandle,
                         "site" to externalId.site,
                         "external_id" to externalId.id
                     )
