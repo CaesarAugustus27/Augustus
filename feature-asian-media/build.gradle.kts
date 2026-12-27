@@ -43,6 +43,10 @@ kotlin {
 
             implementation(libs.ktor.server.core)
         }
+
+        jsMain.dependencies {
+            implementation(libs.kotlinx.coroutines.core)
+        }
     }
 }
 
