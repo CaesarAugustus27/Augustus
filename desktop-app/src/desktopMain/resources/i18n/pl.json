@@ -4,18 +4,6 @@
     "name": "Augustus"
   },
   "settings": {
-    "api": {
-      "columns": {
-        "apiKey": "Klucz API",
-        "enabled": "Włączona",
-        "endpointUrl": "URL Endpoint",
-        "lastSync": "Ostatnia synchronizacja",
-        "name": "Nazwa",
-        "port": "Port"
-      },
-      "description": "Zarządzaj integracjami z zewnętrznymi API",
-      "title": "Integracje API"
-    },
     "database": {
       "description": "Konfiguracja połączenia z bazą danych",
       "title": "Ustawienia bazy danych",

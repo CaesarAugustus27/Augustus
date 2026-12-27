@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Api
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Storage
@@ -23,7 +22,6 @@ import org.octavius.app.localization.AppTr
 import org.octavius.app.settings.form.database.DatabaseSettingsFormScreen
 import org.octavius.app.settings.form.language.LanguageSettingsFormScreen
 import org.octavius.app.settings.form.theme.ThemeSettingsFormScreen
-import org.octavius.app.settings.report.ui.ApiIntegrationsReportScreen
 import org.octavius.navigation.AppRouter
 import org.octavius.navigation.Screen
 import org.octavius.app.settings.AppSettingsManager
@@ -67,14 +65,6 @@ class SettingsScreen() : Screen, KoinComponent {
                 icon = Icons.Default.Storage,
                 onClick = {
                     AppRouter.navigateTo(DatabaseSettingsFormScreen.create(settingsManager))
-                }
-            ),
-            SettingOption(
-                title = AppTr.Settings.Api.title(),
-                description = AppTr.Settings.Api.description(),
-                icon = Icons.Default.Api,
-                onClick = {
-                    AppRouter.navigateTo(ApiIntegrationsReportScreen.create())
                 }
             )
         )
