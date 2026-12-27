@@ -7,16 +7,16 @@ import org.w3c.dom.HTMLElement
 private const val CONTAINER_ID = "augustus-toasts"
 
 /**
- * Komunikat w rogu strony, bez przechodzenia do popupu. Przy wywalaniu całej strony do kosza
- * przychodzi ich kilkadziesiąt naraz, więc układają się jeden nad drugim. Te o niezapisanych
- * przeniesieniach i ostrzeżenia ([warning]: zapisane, ale coś trzeba sprawdzić) wiszą dłużej, bo to
- * na nie trzeba zareagować.
+ * Komunikat w lewym górnym rogu strony, bez przechodzenia do popupu. Przy wywalaniu całej strony do kosza
+ * przychodzi ich kilkadziesiąt naraz, więc układają się jeden pod drugim, od najnowszego. Leżą na menu strony,
+ * więc przepuszczają kliknięcia. Te o niezapisanych przeniesieniach i ostrzeżenia ([warning]: zapisane, ale coś
+ * trzeba sprawdzić) wiszą dłużej, bo to na nie trzeba zareagować.
  */
 fun showToast(text: String, saved: Boolean, warning: Boolean = false) {
     val container = document.getElementById(CONTAINER_ID) as? HTMLElement
         ?: (document.createElement("div") as HTMLElement).also {
             it.id = CONTAINER_ID
-            it.style.cssText = "position:fixed;right:16px;bottom:16px;z-index:2147483647;" +
+            it.style.cssText = "position:fixed;left:16px;top:16px;z-index:2147483647;pointer-events:none;" +
                 "display:flex;flex-direction:column;gap:6px;max-width:420px"
             document.body?.appendChild(it)
         }
@@ -29,7 +29,7 @@ fun showToast(text: String, saved: Boolean, warning: Boolean = false) {
             warning -> "#b26a00"
             else -> "#2e7d32"
         }
-    container.appendChild(toast)
+    container.prepend(toast)
 
     window.setTimeout({ toast.remove() }, if (saved && !warning) 3000 else 10000)
 }
