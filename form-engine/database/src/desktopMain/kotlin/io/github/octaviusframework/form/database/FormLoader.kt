@@ -21,7 +21,7 @@ abstract class MappingContainer internal constructor() {
 
     /**
      * @param controlName Control name or path to it, e.g. `"basic_info/name"` for a field in a section.
-     * @param dbColumn Column; defaults to the last path segment in snake_case.
+     * @param dbColumn Column or SQL expression, put into the `SELECT` as is; defaults to the last path segment in snake_case.
      */
     fun map(controlName: String, dbColumn: String? = null) {
         val finalDbColumn = dbColumn ?: CaseConverter.convert(

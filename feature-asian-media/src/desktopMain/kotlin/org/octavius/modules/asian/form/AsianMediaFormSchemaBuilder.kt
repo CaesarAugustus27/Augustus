@@ -6,6 +6,7 @@ import org.octavius.dialog.GlobalDialogManager
 import org.octavius.domain.asian.PublicationLanguage
 import org.octavius.domain.asian.PublicationStatus
 import org.octavius.domain.asian.PublicationType
+import org.octavius.domain.asian.SourceSite
 import io.github.octaviusframework.form.FormSchemaBuilder
 import io.github.octaviusframework.form.control.*
 import io.github.octaviusframework.form.control.button.ButtonControl
@@ -21,11 +22,14 @@ import io.github.octaviusframework.form.control.selection.EnumControl
 import org.octavius.localization.Tr
 import org.octavius.modules.asian.localization.AsianMediaTr
 import org.octavius.navigation.AppRouter
+import java.awt.Desktop
+import java.net.URI
 
 class AsianMediaFormSchemaBuilder : FormSchemaBuilder() {
 
     override fun defineActionBarOrder(): List<String> = listOf("cancel_button", "save_button", "delete_button")
-    override fun defineContentOrder(): List<String> = listOf("title_info", "publications")
+    override fun defineContentOrder(): List<String> =
+        listOf("title_info", "novel_updates_button", "manga_updates_button", "publications")
 
     override fun defineControls(): Map<String, Control<*>> = mapOf(
         "id" to IntegerControl(
@@ -49,6 +53,12 @@ class AsianMediaFormSchemaBuilder : FormSchemaBuilder() {
             columns = 2,
             label = AsianMediaTr.Form.titleInfo()
         ),
+
+        // Identyfikatory serii na stronach źródłowych, tylko do odczytu przez przyciski poniżej
+        "novel_updates_ids" to StringListControl(null),
+        "manga_updates_ids" to StringListControl(null),
+        "novel_updates_button" to openSeriesButton(AsianMediaTr.Form.novelUpdates(), SourceSite.NovelUpdates, "novel_updates_ids"),
+        "manga_updates_button" to openSeriesButton(AsianMediaTr.Form.mangaUpdates(), SourceSite.MangaUpdates, "manga_updates_ids"),
 
         // Sekcja publikacji - używa RepeatableControl
         "publications" to RepeatableControl(
@@ -121,6 +131,26 @@ class AsianMediaFormSchemaBuilder : FormSchemaBuilder() {
         )
     )
 
+    /** Otwiera w przeglądarce każdą serię z kontrolki [idsControl]; bez identyfikatorów przycisku nie widać. */
+    private fun openSeriesButton(text: String, site: SourceSite, idsControl: String) = ButtonControl(
+        text = text,
+        buttonType = ButtonType.Outlined,
+        dependencies = mapOf(
+            "visible" to ControlDependency(
+                controlPath = idsControl,
+                value = null,
+                dependencyType = DependencyType.Visible,
+                comparisonType = ComparisonType.NotEquals
+            )
+        ),
+        actions = listOf(
+            ControlAction {
+                readControl<List<String>>(idsControl).orEmpty().forEach { id ->
+                    Desktop.getDesktop().browse(URI(site.seriesUrl(id)))
+                }
+            }
+        )
+    )
 
     private fun createPublicationControls(): Map<String, Control<*>> {
         return mapOf(

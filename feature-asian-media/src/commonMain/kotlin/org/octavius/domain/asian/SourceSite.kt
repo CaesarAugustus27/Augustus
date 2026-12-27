@@ -6,5 +6,11 @@ import io.github.octaviusframework.annotation.PgEnumType
 @PgEnumType
 enum class SourceSite {
     NovelUpdates,
-    MangaUpdates
+    MangaUpdates;
+
+    /** Adres strony serii. NovelUpdates sam przekierowuje z `sid` na adres z nazwą serii. */
+    fun seriesUrl(id: String): String = when (this) {
+        NovelUpdates -> "https://www.novelupdates.com/?p=$id"
+        MangaUpdates -> "https://www.mangaupdates.com/series/$id"
+    }
 }

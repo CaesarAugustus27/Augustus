@@ -20,6 +20,8 @@ class AsianMediaFormDataManager : DatabaseFormDataManager() {
         map("id")
         map("title_info/titles")
         map("title_info/language")
+        map("novel_updates_ids", externalIds("NOVEL_UPDATES"))
+        map("manga_updates_ids", externalIds("MANGA_UPDATES"))
 
         // Relacja 1-do-N z 'publications'
         mapRelatedList("publications") {
@@ -44,6 +46,13 @@ class AsianMediaFormDataManager : DatabaseFormDataManager() {
             }
         }
     }
+
+    /** Identyfikatory tytułu na stronie [site] albo `NULL`, gdy żadnego nie ma. */
+    private fun externalIds(site: String) = """
+        (SELECT array_agg(e.external_id ORDER BY e.external_id)
+         FROM asian_media.title_external_ids e
+         WHERE e.title_id = t.id AND e.site = '$site')
+    """.trimIndent()
 
     override fun initData(payload: Map<String, Any?>): Map<String, Any?>? {
         val loadedData = loadAsianMediaData(payload["id"]) ?: return null
