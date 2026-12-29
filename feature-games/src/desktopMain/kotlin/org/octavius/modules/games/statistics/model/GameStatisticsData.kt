@@ -42,6 +42,7 @@ data class GameStatisticsData(
     val avgStoryRating: BigDecimal?,
     val avgGameplayRating: BigDecimal?,
     val avgAtmosphereRating: BigDecimal?,
+    val avgAppealRating: BigDecimal?,
     val mostPlayedGames: List<DashboardGameByTime>?,
     val highestRatedGames: List<DashboardGameByRating>?,
     val favoriteCategoryName: String?,

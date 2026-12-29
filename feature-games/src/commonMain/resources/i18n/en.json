@@ -31,6 +31,7 @@
     "gameDetailsDescription": "Browse games with ratings, playtime, and characters"
   },
   "form": {
+    "appealRating": "Appeal Rating (1-10)",
     "atmosphereRating": "Atmosphere Rating (1-10)",
     "basicInfo": "Basic Info",
     "category": {
@@ -95,6 +96,7 @@
     "storyRating": "Story",
     "gameplayRating": "Gameplay",
     "atmosphereRating": "Atmosphere",
+    "appealRating": "Appeal",
     "distinctiveCharacter": "Dist. Characters",
     "distinctiveProtagonist": "Dist. Protagonist",
     "distinctiveAntagonist": "Dist. Antagonist"
@@ -109,6 +111,7 @@
     "avgStory": "Average Story Rating",
     "avgGameplay": "Average Gameplay Rating",
     "avgAtmosphere": "Average Atmosphere Rating",
+    "avgAppeal": "Average Appeal Rating",
     "favoritesHeader": "Favorites",
     "favoriteCategory": "Favorite Category",
     "favoriteSeries": "Favorite Series",
@@ -124,6 +127,7 @@
   },
   "validation": {
     "duplicatedSeries": "Series with this name already exists",
-    "nameExists": "Name already exists"
+    "nameExists": "Name already exists",
+    "noRating": "Enter at least one rating"
   }
 }

@@ -44,6 +44,7 @@ class GameFormDataManager : DatabaseFormDataManager() {
             map("ratings_section/story_rating")
             map("ratings_section/gameplay_rating")
             map("ratings_section/atmosphere_rating")
+            map("ratings_section/appeal_rating")
         }
 
         // Relacja 1-do-1 z 'characters'
@@ -92,7 +93,8 @@ class GameFormDataManager : DatabaseFormDataManager() {
     }
 
     override fun constraintErrors() = mapOf(
-        "games_name_key" to ConstraintError.Field("basic_info/name", GamesTr.Validation.nameExists())
+        "games_name_key" to ConstraintError.Field("basic_info/name", GamesTr.Validation.nameExists()),
+        "ratings_any_rating_check" to ConstraintError.Global(GamesTr.Validation.noRating())
     )
 
     fun planDelete(formResultData: FormResultData): TransactionPlan {
@@ -107,7 +109,8 @@ class GameFormDataManager : DatabaseFormDataManager() {
 
     fun planSave(formResultData: FormResultData): TransactionPlan {
         val plan = TransactionPlan()
-        val statusesWithDetails = listOf(GameStatus.WithoutTheEnd, GameStatus.Playing, GameStatus.Played)
+        val statusesWithPlayTime = listOf(GameStatus.WithoutTheEnd, GameStatus.Playing, GameStatus.Played)
+        val statusesWithRatings = listOf(GameStatus.WithoutTheEnd, GameStatus.Played)
         val loadedId = formResultData.getInitialAs<Int?>("id")
 
         with(plan) {
@@ -153,7 +156,7 @@ class GameFormDataManager : DatabaseFormDataManager() {
             handleDependentTable(
                 plan = plan,
                 exists = formResultData.getCurrentAs("play_time_exists"),
-                conditionMet = status in statusesWithDetails,
+                conditionMet = status in statusesWithPlayTime,
                 tableName = "games.play_time",
                 data = mapOf(
                     "play_time_hours" to formResultData.getCurrent("play_time_section/play_time_hours"),
@@ -166,12 +169,13 @@ class GameFormDataManager : DatabaseFormDataManager() {
             handleDependentTable(
                 plan = plan,
                 exists = formResultData.getCurrentAs("ratings_exists"),
-                conditionMet = status in statusesWithDetails,
+                conditionMet = status in statusesWithRatings,
                 tableName = "games.ratings",
                 data = mapOf(
                     "story_rating" to formResultData.getCurrent("ratings_section/story_rating"),
                     "gameplay_rating" to formResultData.getCurrent("ratings_section/gameplay_rating"),
-                    "atmosphere_rating" to formResultData.getCurrent("ratings_section/atmosphere_rating")
+                    "atmosphere_rating" to formResultData.getCurrent("ratings_section/atmosphere_rating"),
+                    "appeal_rating" to formResultData.getCurrent("ratings_section/appeal_rating")
                 ),
                 gameIdRef = gameIdRef
             )

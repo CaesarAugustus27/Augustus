@@ -27,6 +27,7 @@ class GameRatingsReportStructureBuilder : ReportStructureBuilder() {
                 r.story_rating,
                 r.gameplay_rating,
                 r.atmosphere_rating,
+                r.appeal_rating,
                 c.has_distinctive_character,
                 c.has_distinctive_protagonist,
                 c.has_distinctive_antagonist
@@ -56,6 +57,9 @@ class GameRatingsReportStructureBuilder : ReportStructureBuilder() {
         ),
         "atmosphere_rating" to IntegerColumn(
             header = GamesTr.Details.atmosphereRating()
+        ),
+        "appeal_rating" to IntegerColumn(
+            header = GamesTr.Details.appealRating()
         ),
         "has_distinctive_character" to BooleanColumn(
             header = GamesTr.Details.distinctiveCharacter()

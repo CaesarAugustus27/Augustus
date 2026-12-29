@@ -102,21 +102,24 @@ class GameFormSchemaBuilder : FormSchemaBuilder() {
             controls = mapOf(
                 "story_rating" to IntegerControl(
                     GamesTr.Form.storyRating(),
-                    validationOptions = IntegerValidation(min = 0, max = 10)
+                    validationOptions = IntegerValidation(min = 1, max = 10)
                 ),
                 "gameplay_rating" to IntegerControl(
                     GamesTr.Form.gameplayRating(),
-                    required = true,
-                    validationOptions = IntegerValidation(min = 0, max = 10)
+                    validationOptions = IntegerValidation(min = 1, max = 10)
                 ),
                 "atmosphere_rating" to IntegerControl(
                     GamesTr.Form.atmosphereRating(),
-                    validationOptions = IntegerValidation(min = 0, max = 10)
+                    validationOptions = IntegerValidation(min = 1, max = 10)
+                ),
+                "appeal_rating" to IntegerControl(
+                    GamesTr.Form.appealRating(),
+                    validationOptions = IntegerValidation(min = 1, max = 10)
                 )
             ),
             collapsible = true,
             initiallyExpanded = true,
-            columns = 3,
+            columns = 4,
             label = GamesTr.Form.ratings(),
             dependencies = mapOf(
                 "visible" to ControlDependency(

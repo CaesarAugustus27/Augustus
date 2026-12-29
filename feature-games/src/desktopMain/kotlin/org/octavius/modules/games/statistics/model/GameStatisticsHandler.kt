@@ -50,7 +50,8 @@ class GameStatisticsHandler(val scope: CoroutineScope) : KoinComponent {
         val ratingStatsQuery = db.select(
             "AVG(story_rating)::numeric(10, 2) AS avg_story_rating",
             "AVG(gameplay_rating)::numeric(10, 2) AS avg_gameplay_rating",
-            "AVG(atmosphere_rating)::numeric(10, 2) AS avg_atmosphere_rating"
+            "AVG(atmosphere_rating)::numeric(10, 2) AS avg_atmosphere_rating",
+            "AVG(appeal_rating)::numeric(10, 2) AS avg_appeal_rating"
         )
             .from("games.ratings")
             .toSql()
@@ -75,9 +76,9 @@ class GameStatisticsHandler(val scope: CoroutineScope) : KoinComponent {
 
         // --- CTE 5: highest_rated_games ---
         val avgRatingCalculation = """
-        (SELECT avg(v) FROM (VALUES (story_rating), (gameplay_rating), (atmosphere_rating)) t(v))::numeric(10, 2)
+        (SELECT avg(v) FROM (VALUES (story_rating), (gameplay_rating), (atmosphere_rating), (appeal_rating)) t(v))::numeric(10, 2)
     """.trimIndent()
-        val ratingCount = "num_nonnulls(story_rating, gameplay_rating, atmosphere_rating)"
+        val ratingCount = "num_nonnulls(story_rating, gameplay_rating, atmosphere_rating, appeal_rating)"
 
         // Przy równej średniej wyżej gra oceniona w większej liczbie kategorii, potem alfabetycznie
         val highestRatedGamesQuery = db.select(
@@ -129,6 +130,7 @@ class GameStatisticsHandler(val scope: CoroutineScope) : KoinComponent {
             rs.avg_story_rating,
             rs.avg_gameplay_rating,
             rs.avg_atmosphere_rating,
+            rs.avg_appeal_rating,
             mpg.games AS most_played_games,
             hrg.games AS highest_rated_games,
             fc.name AS favorite_category_name,

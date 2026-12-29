@@ -31,6 +31,7 @@
     "gameDetailsDescription": "Przeglądaj gry z ocenami, czasem gry i postaciami"
   },
   "form": {
+    "appealRating": "Ocena uroku (1-10)",
     "atmosphereRating": "Ocena atmosfery (1-10)",
     "basicInfo": "Podstawowe informacje",
     "category": {
@@ -95,6 +96,7 @@
     "storyRating": "Fabuła",
     "gameplayRating": "Rozgrywka",
     "atmosphereRating": "Atmosfera",
+    "appealRating": "Urok",
     "distinctiveCharacter": "Char. postacie",
     "distinctiveProtagonist": "Char. protagonista",
     "distinctiveAntagonist": "Char. antagonista"
@@ -109,6 +111,7 @@
     "avgStory": "Średnia ocena fabuły",
     "avgGameplay": "Średnia ocena rozgrywki",
     "avgAtmosphere": "Średnia ocena atmosfery",
+    "avgAppeal": "Średnia ocena uroku",
     "favoritesHeader": "Ulubione",
     "favoriteCategory": "Ulubiona kategoria",
     "favoriteSeries": "Ulubiona seria",
@@ -124,6 +127,7 @@
   },
   "validation": {
     "duplicatedSeries": "Seria o tej nazwie już istnieje",
-    "nameExists": "Nazwa już istnieje"
+    "nameExists": "Nazwa już istnieje",
+    "noRating": "Podaj co najmniej jedną ocenę"
   }
 }

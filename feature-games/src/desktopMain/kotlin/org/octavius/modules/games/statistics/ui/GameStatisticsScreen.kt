@@ -124,6 +124,7 @@ private fun RatingStats(data: GameStatisticsData) {
             StatCard(GamesTr.Stats.avgStory(), data.avgStoryRating?.toString() ?: "-", Modifier.weight(1f))
             StatCard(GamesTr.Stats.avgGameplay(), data.avgGameplayRating?.toString() ?: "-", Modifier.weight(1f))
             StatCard(GamesTr.Stats.avgAtmosphere(), data.avgAtmosphereRating?.toString() ?: "-", Modifier.weight(1f))
+            StatCard(GamesTr.Stats.avgAppeal(), data.avgAppealRating?.toString() ?: "-", Modifier.weight(1f))
         }
     }
 }
