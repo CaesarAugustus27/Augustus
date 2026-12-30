@@ -16,8 +16,8 @@ import kotlin.time.Duration.Companion.seconds
  * Moduł Koin konfigurujący zależności związane z bazą danych.
  *
  * Kolejność jest tu istotna: migracje idą przed zbudowaniem klienta, bo to one tworzą typy
- * (enumy, kompozyty), a katalog typów sterownik czyta raz na bazę. `install()` domyka to
- * przeładowaniem katalogu, więc rejestracja typów po nim widzi już wszystko, co migracje utworzyły.
+ * (enumy, kompozyty), a katalog typów sterownik czyta raz na bazę. Migrator przeładowuje go na koniec
+ * każdego przebiegu, więc rejestracja typów widzi już wszystko, co migracje utworzyły.
  *
  * @param featureSchemas Schematy znalezionych featurów, w ich kolejności. Razem z `public` trafiają do
  * `search_path` każdego połączenia i każdy z nich migruje się osobno (patrz [migrateDatabase]).
