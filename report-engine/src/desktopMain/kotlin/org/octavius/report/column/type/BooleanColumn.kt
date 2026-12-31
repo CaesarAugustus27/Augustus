@@ -39,9 +39,7 @@ class BooleanColumn(
     private val showIcon: Boolean = true
 ) : ReportColumn(header, ColumnWidth.Flexible(width), filterable, sortable) {
 
-    override fun createFilter(): Filter<*> {
-        return BooleanFilter(trueText, falseText)
-    }
+    override fun createFilter(isList: Boolean): Filter = BooleanFilter(isList, trueText, falseText)
 
     @Composable
     override fun RenderCell(item: Any?, modifier: Modifier) {

@@ -13,7 +13,6 @@ import org.octavius.report.filter.Filter
 import org.octavius.report.filter.type.NumberFilter
 import org.octavius.ui.number.NumberParser
 import java.math.BigDecimal
-import kotlin.reflect.KClass
 
 /**
  * Uniwersalna kolumna do wyświetlania danych numerycznych w raporcie z formatowaniem i filtrowaniem.
@@ -23,7 +22,6 @@ import kotlin.reflect.KClass
  *
  * @param T Typ numeryczny rozszerzający Number (Int, Double, BigDecimal, Float, Long, etc.)
  * @param header Nagłówek kolumny wyświetlany w tabeli
- * @param numberClass Klasa typu numerycznego używana do deserializacji filtrów
  * @param valueParser Funkcja konwertująca tekst wprowadzony przez użytkownika na typ T dla potrzeb filtrowania.
  *                    Powinna zwracać null dla nieprawidłowych wartości
  * @param width Względna szerokość kolumny (domyślnie 1.0 = równa proporcja z innymi kolumnami)
@@ -34,7 +32,6 @@ import kotlin.reflect.KClass
  */
 class NumberColumn<T : Number>(
     header: String,
-    private val numberClass: KClass<T>,
     private val valueParser: (String) -> T?,
     width: Float = 1f,
     sortable: Boolean = true,
@@ -42,9 +39,7 @@ class NumberColumn<T : Number>(
     private val formatter: (T?) -> String
 ) : ReportColumn(header, ColumnWidth.Flexible(width), filterable, sortable) {
 
-    override fun createFilter(): Filter<*> {
-        return NumberFilter(numberClass, valueParser)
-    }
+    override fun createFilter(isList: Boolean): Filter = NumberFilter(isList, valueParser)
 
     @Composable
     override fun RenderCell(item: Any?, modifier: Modifier) {
@@ -77,7 +72,6 @@ fun BigDecimalColumn(
     formatter: (BigDecimal?) -> String = { it?.toPlainString() ?: "" }
 ) = NumberColumn(
     header = header,
-    numberClass = BigDecimal::class,
     valueParser = NumberParser::bigDecimal,
     width = width,
     sortable = sortable,
@@ -98,7 +92,6 @@ fun DoubleColumn(
     formatter: (Double?) -> String = { it?.toString() ?: "" }
 ) = NumberColumn(
     header = header,
-    numberClass = Double::class,
     valueParser = NumberParser::double,
     width = width,
     sortable = sortable,
@@ -119,7 +112,6 @@ fun IntegerColumn(
     formatter: (Int?) -> String = { it?.toString() ?: "" }
 ) = NumberColumn(
     header = header,
-    numberClass = Int::class,
     valueParser = NumberParser::integer,
     width = width,
     sortable = sortable,
@@ -140,7 +132,6 @@ fun LongColumn(
     formatter: (Long?) -> String = { it?.toString() ?: "" }
 ) = NumberColumn(
     header = header,
-    numberClass = Long::class,
     valueParser = NumberParser::long,
     width = width,
     sortable = sortable,

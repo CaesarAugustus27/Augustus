@@ -2,7 +2,7 @@ package org.octavius.report.component
 
 import org.octavius.report.ReportPaginationState
 import org.octavius.report.configuration.SortDirection
-import org.octavius.report.filter.data.FilterData
+import org.octavius.report.filter.FilterState
 
 /**
  * Reaktywny stan raportu przechowujący wszystkie dane potrzebne do renderowania tabeli.
@@ -34,8 +34,8 @@ data class ReportState(
     //----------------------------------------------Zmiany domyślnego SQLa----------------------------------------------
     // Kolejność sortowania
     val sortOrder: List<Pair<String, SortDirection>> = emptyList(),
-    // Wartości filtrów (tylko FilterData, nie Filter)
-    val filterData: Map<String, FilterData> = emptyMap(),
+    // Stany filtrów pod kluczami kolumn
+    val filters: Map<String, FilterState> = emptyMap(),
     // Wyszukiwanie ogólne - w pasku na górze
     val searchQuery: String = "",
     //-----------------------------------------------------Zaznaczenie--------------------------------------------------
@@ -52,7 +52,7 @@ data class ReportState(
                 columnKeysOrder = allColumns.keys.toList(),
                 visibleColumns = allColumns.keys.toSet(),
                 originalVisibleColumns = allColumns.keys.toSet(),
-                filterData = allColumns.filterValues { it.filterable }.mapValues { it.value.createFilterAndFilterData()!! }
+                filters = allColumns.filterValues { it.filterable }.mapValues { it.value.filter!!.defaultState() }
             )
         }
     }

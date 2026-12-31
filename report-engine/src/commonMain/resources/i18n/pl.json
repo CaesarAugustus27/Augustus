@@ -1,75 +1,58 @@
 {
   "filter": {
-    "datetime": {
-      "after": "Później niż",
-      "afterEqual": "Później lub równo",
-      "before": "Wcześniej niż",
-      "beforeEqual": "Wcześniej lub równo",
-      "equals": "Równo",
-      "from": "Od",
-      "notEquals": "Różne od",
-      "range": "Zakres",
-      "to": "Do",
-      "value": "Wartość"
-    },
-    "interval": {
-      "equals": "Równa się",
-      "notEquals": "Nie równa się",
-      "lessThan": "Mniej niż",
-      "lessEqual": "Mniej lub równo",
-      "greaterThan": "Więcej niż",
-      "greaterEqual": "Więcej lub równo",
-      "range": "Zakres",
-      "from": "Od",
-      "to": "Do",
-      "value": "Wartość"
-    },
-    "enum": {
-      "excludeSelected": "Wyklucz zaznaczone",
-      "includeSelected": "Uwzględnij zaznaczone",
-      "selectValues": "Wybierz wartości",
-      "selectionMode": "Tryb wyboru:"
-    },
     "general": {
       "active": "Filtr aktywny",
       "clear": "Wyczyść filtr",
       "label": "Filtr:"
     },
+    "elements": {
+      "any": "Dowolny element",
+      "every": "Każdy element",
+      "none": "Żaden element"
+    },
+    "operator": {
+      "equals": "Równa się",
+      "notEquals": "Nie równa się",
+      "lessThan": "Mniejsze niż",
+      "lessOrEqual": "Mniejsze lub równe",
+      "greaterThan": "Większe niż",
+      "greaterOrEqual": "Większe lub równe",
+      "range": "Zakres",
+      "outsideRange": "Poza zakresem",
+      "contains": "Zawiera",
+      "notContains": "Nie zawiera",
+      "startsWith": "Zaczyna się od",
+      "endsWith": "Kończy się na",
+      "oneOf": "Jeden z zaznaczonych",
+      "noneOf": "Żaden z zaznaczonych",
+      "hasAny": "Ma któryś z zaznaczonych",
+      "hasAll": "Ma wszystkie zaznaczone",
+      "hasOnly": "Ma tylko zaznaczone",
+      "hasNone": "Nie ma żadnego z zaznaczonych"
+    },
+    "datetime": {
+      "before": "Wcześniej niż",
+      "beforeOrEqual": "Wcześniej lub równo",
+      "after": "Później niż",
+      "afterOrEqual": "Później lub równo"
+    },
+    "value": {
+      "from": "Od",
+      "to": "Do",
+      "single": "Wartość"
+    },
+    "matchCase": "Uwzględnij wielkość liter",
+    "enum": {
+      "selectValues": "Wybierz wartości"
+    },
     "boolean": {
       "filterByValue": "Filtruj według wartości"
     },
-    "list": {
-      "all": "Wszystkie elementy",
-      "any": "Dowolny element"
-    },
-    "mode": "Tryb filtrowania listy",
     "null": {
       "exclude": "Wyklucz",
       "ignore": "Ignoruj",
       "include": "Dołącz",
       "values": "Wartości puste:"
-    },
-    "number": {
-      "equals": "Równe",
-      "from": "Od",
-      "greaterEqual": "Większe lub równe",
-      "greaterThan": "Większe niż",
-      "lessEqual": "Mniejsze lub równe",
-      "lessThan": "Mniejsze niż",
-      "notEquals": "Różne od",
-      "range": "Zakres",
-      "to": "Do",
-      "value": "Wartość"
-    },
-    "string": {
-      "caseSensitive": "Uwzględnij wielkość liter",
-      "contains": "Zawiera",
-      "endsWith": "Kończy się na",
-      "exact": "Równy",
-      "notContains": "Nie zawiera",
-      "notExact": "Różny od",
-      "startsWith": "Zaczyna się od",
-      "value": "Wartość"
     }
   },
   "pagination": {

@@ -2,7 +2,7 @@ package org.octavius.report
 
 import org.octavius.report.configuration.ReportConfiguration
 import org.octavius.report.configuration.SortDirection
-import org.octavius.report.filter.data.FilterData
+import org.octavius.report.filter.FilterState
 
 /**
  * Definiuje wszystkie możliwe akcje/intencje użytkownika,
@@ -31,7 +31,7 @@ sealed interface ReportEvent {
     data class SortOrderChanged(val newSortOrder: List<Pair<String, SortDirection>>) : ReportEvent
 
     // Filtry
-    data class FilterChanged(val columnKey: String, val newFilterData: FilterData) : ReportEvent
+    data class FilterChanged(val columnKey: String, val newState: FilterState) : ReportEvent
     data class ClearFilter(val columnKey: String) : ReportEvent
 
     // Zarządzanie kolumnami

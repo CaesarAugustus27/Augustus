@@ -1,124 +1,17 @@
 package org.octavius.report.filter.type
 
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import kotlinx.serialization.json.JsonObject
-import io.github.octaviusframework.client.query.QueryFragment
-import io.github.octaviusframework.client.query.withParam
 import org.octavius.domain.EnumWithFormatter
-import org.octavius.report.FilterMode
-import org.octavius.report.ReportEvent
-import org.octavius.report.filter.Filter
-import org.octavius.report.filter.FilterSpacer
-import org.octavius.report.filter.data.type.EnumFilterData
+import org.octavius.report.filter.FilterOperator
 import kotlin.reflect.KClass
-import org.octavius.report.localization.ReportTr
 
-class EnumFilter<E>(private val enumClass: KClass<E>): Filter<EnumFilterData<E>>()
-    where E : Enum<E>, E : EnumWithFormatter<E>
-{
-    override fun createDefaultData(): EnumFilterData<E> = EnumFilterData(enumClass)
+class EnumFilter<E>(enumClass: KClass<E>) : EnumFilterBase<E>(
+    operators = listOf(FilterOperator.OneOf, FilterOperator.NoneOf),
+    enumClass
+) where E : Enum<E>, E : EnumWithFormatter<E> {
 
-    override fun deserializeData(data: JsonObject): EnumFilterData<E> = EnumFilterData.deserialize(data, enumClass)
-
-
-    @Composable
-    override fun RenderFilterUI(onEvent: (ReportEvent) -> Unit, columnKey: String, data: EnumFilterData<E>) {
-        val enumValues = remember { enumClass.java.enumConstants.toList() }
-
-        Text(
-            text = ReportTr.Filter.Enum.selectValues(),
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(bottom = 8.dp)
-        )
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(ReportTr.Filter.Enum.selectionMode())
-            RadioButton(
-                selected = data.include,
-                onClick = { onEvent.invoke(ReportEvent.FilterChanged(columnKey, data.copy(include = true))) }
-            )
-            Text(ReportTr.Filter.Enum.includeSelected(), modifier = Modifier.padding(end = 8.dp))
-
-            RadioButton(
-                selected = !data.include,
-                onClick = { onEvent.invoke(ReportEvent.FilterChanged(columnKey, data.copy(include = false))) }
-            )
-            Text(ReportTr.Filter.Enum.excludeSelected())
-        }
-
-        FilterSpacer()
-
-        enumValues.forEach { enumValue ->
-            val isSelected = data.values.contains(enumValue)
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Checkbox(
-                    checked = isSelected,
-                    onCheckedChange = { checked ->
-                        if (checked) {
-                            onEvent.invoke(ReportEvent.FilterChanged(columnKey, data.copy(values = data.values + enumValue)))
-                        } else {
-                            onEvent.invoke(ReportEvent.FilterChanged(columnKey, data.copy(values = data.values - enumValue)))
-                        }
-                    }
-                )
-
-                Text(
-                    text = enumValue.toDisplayString(),
-                    modifier = Modifier.padding(start = 8.dp)
-                )
-            }
-        }
-    }
-
-    override fun buildBaseQueryFragment(
-        columnName: String,
-        data: EnumFilterData<E>
-    ): QueryFragment? {
-        if (data.values.isEmpty()) return null
-        val values = data.values
-        val include = data.include
-        return when (data.mode) {
-            FilterMode.Single -> {
-                if (include) {
-                    "$columnName = ANY(@$columnName)" withParam (columnName to values)
-                } else {
-                    "$columnName != ALL(@$columnName)" withParam (columnName to values)
-                }
-            }
-            FilterMode.ListAny -> {
-                if (include) {
-                    "$columnName && @$columnName" withParam (columnName to values)
-                } else {
-                    "NOT ($columnName && @$columnName)" withParam (columnName to values)
-                }
-            }
-            FilterMode.ListAll -> {
-                if (include) {
-                    "($columnName @> @$columnName AND $columnName <@ @$columnName)" withParam (columnName to values)
-                } else {
-                    "NOT ($columnName @> @$columnName AND $columnName <@ @$columnName)" withParam (columnName to values)
-                }
-            }
-        }
+    override fun sql(column: String, operator: FilterOperator, parameter: String): String = when (operator) {
+        FilterOperator.OneOf -> "$column = ANY(@$parameter)"
+        FilterOperator.NoneOf -> "$column <> ALL(@$parameter)"
+        else -> unsupported(operator)
     }
 }

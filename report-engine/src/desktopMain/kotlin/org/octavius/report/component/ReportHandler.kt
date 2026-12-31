@@ -93,13 +93,13 @@ class ReportHandler(
                 pagination = currentState.pagination.resetPage()
             )
             is ReportEvent.FilterChanged -> {
-                val newFilters = currentState.filterData + (event.columnKey to event.newFilterData)
-                currentState.copy(filterData = newFilters, pagination = currentState.pagination.resetPage())
+                val newFilters = currentState.filters + (event.columnKey to event.newState)
+                currentState.copy(filters = newFilters, pagination = currentState.pagination.resetPage())
             }
             is ReportEvent.ClearFilter -> {
-                val defaultFilterData = reportStructure.getColumn(event.columnKey).createFilterAndFilterData()!!
-                val newFilters = currentState.filterData + (event.columnKey to defaultFilterData)
-                currentState.copy(filterData = newFilters, pagination = currentState.pagination.resetPage())
+                val defaultState = reportStructure.getColumn(event.columnKey).filter!!.defaultState()
+                val newFilters = currentState.filters + (event.columnKey to defaultState)
+                currentState.copy(filters = newFilters, pagination = currentState.pagination.resetPage())
             }
             is ReportEvent.PageChanged -> currentState.copy(
                 pagination = currentState.pagination.copy(currentPage = event.newPage)
@@ -166,18 +166,13 @@ class ReportHandler(
         // ma, odpadają.
         val allColumnKeys = reportStructure.getAllColumns().keys
 
-        // Deserializuj filtry, tworząc nową mapę stanów filtrów
-        val newFilterDataMap = state.filterData.toMutableMap()
-        configuration.filters.filter { it.columnName in allColumnKeys }.forEach { filterConfig ->
-            val columnKey = filterConfig.columnName
-            val column = reportStructure.getColumn(columnKey)
-
-            if (column.filter != null) {
-                // Używamy fabryki z klasy Filter do stworzenia nowej instancji FilterData
-                val newFilterState = column.filter!!.deserializeData(filterConfig.config)
-                newFilterDataMap[columnKey] = newFilterState
+        // Odpada też filtr z operatorem, którego kolumna nie ma, bo zmieniła typ.
+        val newFilters = state.filters + configuration.filters
+            .filter { (columnName, filterState) ->
+                columnName in allColumnKeys &&
+                    filterState.operator in reportStructure.getColumn(columnName).filter?.operators.orEmpty()
             }
-        }
+            .associate { (columnName, filterState) -> columnName to filterState }
 
         // Kolumny dodane później trafiają na koniec jako ukryte, bo zarządzanie kolumnami pokazuje tylko
         // columnKeysOrder i inaczej nie dałoby się ich włączyć. Kolumn specjalnych zarządzanie kolumnami nie
@@ -194,7 +189,7 @@ class ReportHandler(
             columnKeysOrder = columnOrder,
             sortOrder = configuration.sortOrder.filter { it.columnName in allColumnKeys }
                 .map { (columnName, sortDirection) -> columnName to sortDirection },
-            filterData = newFilterDataMap
+            filters = newFilters
         )
     }
 

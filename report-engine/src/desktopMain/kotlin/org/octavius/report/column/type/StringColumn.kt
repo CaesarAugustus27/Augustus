@@ -27,9 +27,7 @@ class StringColumn(
     filterable: Boolean = true
 ) : ReportColumn(header, ColumnWidth.Flexible(width), filterable, sortable) {
 
-    override fun createFilter(): Filter<*> {
-        return StringFilter()
-    }
+    override fun createFilter(isList: Boolean): Filter = StringFilter(isList)
 
     @Composable
     override fun RenderCell(item: Any?, modifier: Modifier) {

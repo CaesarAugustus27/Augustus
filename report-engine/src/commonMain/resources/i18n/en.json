@@ -1,75 +1,58 @@
 {
   "filter": {
-    "datetime": {
-      "after": "After",
-      "afterEqual": "After or equal",
-      "before": "Before",
-      "beforeEqual": "Before or equal",
-      "equals": "Equals",
-      "from": "From",
-      "notEquals": "Not equal to",
-      "range": "Range",
-      "to": "To",
-      "value": "Value"
-    },
-    "interval": {
-      "equals": "Equals",
-      "notEquals": "Does not equal",
-      "lessThan": "Less than",
-      "lessEqual": "Less than or equal",
-      "greaterThan": "Greater than",
-      "greaterEqual": "Greater than or equal",
-      "range": "Range",
-      "from": "From",
-      "to": "To",
-      "value": "Value"
-    },
-    "enum": {
-      "excludeSelected": "Exclude selected",
-      "includeSelected": "Include selected",
-      "selectValues": "Select values",
-      "selectionMode": "Selection mode:"
-    },
     "general": {
       "active": "Filter active",
       "clear": "Clear filter",
       "label": "Filter:"
     },
+    "elements": {
+      "any": "Any element",
+      "every": "Every element",
+      "none": "No element"
+    },
+    "operator": {
+      "equals": "Equals",
+      "notEquals": "Not equal to",
+      "lessThan": "Less than",
+      "lessOrEqual": "Less than or equal",
+      "greaterThan": "Greater than",
+      "greaterOrEqual": "Greater than or equal",
+      "range": "Range",
+      "outsideRange": "Outside the range",
+      "contains": "Contains",
+      "notContains": "Does not contain",
+      "startsWith": "Starts with",
+      "endsWith": "Ends with",
+      "oneOf": "One of the selected",
+      "noneOf": "None of the selected",
+      "hasAny": "Has any of the selected",
+      "hasAll": "Has all of the selected",
+      "hasOnly": "Has only the selected",
+      "hasNone": "Has none of the selected"
+    },
+    "datetime": {
+      "before": "Before",
+      "beforeOrEqual": "Before or equal",
+      "after": "After",
+      "afterOrEqual": "After or equal"
+    },
+    "value": {
+      "from": "From",
+      "to": "To",
+      "single": "Value"
+    },
+    "matchCase": "Case sensitive",
+    "enum": {
+      "selectValues": "Select values"
+    },
     "boolean": {
       "filterByValue": "Filter by value"
     },
-    "list": {
-      "all": "All items",
-      "any": "Any item"
-    },
-    "mode": "List filtering mode",
     "null": {
       "exclude": "Exclude",
       "ignore": "Ignore",
       "include": "Include",
       "values": "Empty values:"
-    },
-    "number": {
-      "equals": "Equals",
-      "from": "From",
-      "greaterEqual": "Greater than or equal",
-      "greaterThan": "Greater than",
-      "lessEqual": "Less than or equal",
-      "lessThan": "Less than",
-      "notEquals": "Not equal to",
-      "range": "Range",
-      "to": "To",
-      "value": "Value"
-    },
-    "string": {
-      "caseSensitive": "Case sensitive",
-      "contains": "Contains",
-      "endsWith": "Ends with",
-      "exact": "Equals",
-      "notContains": "Does not contain",
-      "notExact": "Not equal to",
-      "startsWith": "Starts with",
-      "value": "Value"
     }
   },
   "pagination": {

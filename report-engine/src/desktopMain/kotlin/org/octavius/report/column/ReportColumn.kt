@@ -15,7 +15,6 @@ import org.octavius.report.ColumnWidth
 import org.octavius.report.ReportEvent
 import org.octavius.report.component.ReportState
 import org.octavius.report.filter.Filter
-import org.octavius.report.filter.data.FilterData
 import org.octavius.report.localization.ReportTr
 
 /**
@@ -34,42 +33,17 @@ abstract class ReportColumn(
     val sortable: Boolean
 ) {
 
-    /**
-     * Leniwa inicjalizacja filtra dla kolumny.
-     * Filtr jest tworzony tylko jeśli kolumna obsługuje filtrowanie.
-     */
-    val filter: Filter<*>? by lazy {
-        if (filterable) createFilter() else null
+    /** Filtr kolumny albo `null`, gdy nie jest [filterable]. */
+    val filter: Filter? by lazy {
+        if (filterable) createFilter(isList = false) else null
     }
 
     /**
-     * Tworzy instancję filtra odpowiedniego dla typu danych tej kolumny.
-     * Musi być zaimplementowana przez klasy potomne.
-     * 
-     * @return Instancja filtra specyficznego dla typu danych kolumny
+     * Tworzy filtr dla typu danych tej kolumny.
+     *
+     * @param isList Czy filtr ma działać na tablicy wartości tego typu.
      */
-    abstract fun createFilter(): Filter<*>
-
-    /**
-     * Tworzy domyślne dane filtra dla danego filtra.
-     * Może być nadpisana przez klasy potomne dla zmiany domyślnego działania.
-     * 
-     * @param filter Instancja filtra dla której tworzone są dane
-     * @return Dane filtra z domyślnymi wartościami
-     */
-    protected open fun createFilterData(filter: Filter<*>): FilterData {
-        return filter.createDefaultData()
-    }
-
-    /**
-     * Tworzy filtr i odpowiadające mu dane filtra.
-     * Używane przy inicjalizacji filtrów w tabeli.
-     * 
-     * @return Dane filtra lub null jeśli kolumna nie jest filtrowalna
-     */
-    fun createFilterAndFilterData(): FilterData? {
-        return filter?.let { createFilterData(it) }
-    }
+    abstract fun createFilter(isList: Boolean): Filter
 
     /**
      * Renderuje nagłówek kolumny z obsługą menu filtrowania.
@@ -87,7 +61,9 @@ abstract class ReportColumn(
         reportState: ReportState,
         modifier: Modifier
     ) {
-        val filterData = reportState.filterData[columnKey]
+        val filter = filter
+        val filterState = reportState.filters[columnKey]
+        val isFiltered = filter != null && filterState != null && filter.query(columnKey, filterState) != null
 
         var showColumnMenu by remember { mutableStateOf(false) }
 
@@ -99,7 +75,7 @@ abstract class ReportColumn(
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
-                modifier = if (filterData != null) {
+                modifier = if (filterState != null) {
                     Modifier.clickable { showColumnMenu = true }
                 } else Modifier
             ) {
@@ -110,7 +86,7 @@ abstract class ReportColumn(
                 )
 
                 // Wskaźnik aktywnego filtra
-                if (filterData?.isActive() ?: false) {
+                if (isFiltered) {
                     Icon(
                         imageVector = Icons.Default.FilterAlt,
                         contentDescription = ReportTr.Filter.General.active(),
@@ -121,7 +97,7 @@ abstract class ReportColumn(
             }
 
             // Menu filtra dla kolumny
-            if (filterData != null) {
+            if (filter != null && filterState != null) {
                 DropdownMenu(
                     expanded = showColumnMenu,
                     onDismissRequest = { showColumnMenu = false }
@@ -135,10 +111,10 @@ abstract class ReportColumn(
                             modifier = Modifier.padding(bottom = 8.dp)
                         )
 
-                        RenderFilter(onEvent, columnKey, filter!!, filterData)
+                        filter.Popup(filterState) { onEvent(ReportEvent.FilterChanged(columnKey, it)) }
 
                         // Przycisk wyczyść filtr
-                        if (filterData.isActive()) {
+                        if (isFiltered) {
                             Row(
                                 modifier = Modifier.padding(top = 8.dp),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -163,28 +139,6 @@ abstract class ReportColumn(
                 }
             }
         }
-    }
-
-    /**
-     * Funkcja renderująca filtr - zmienia * w T dla typu generycznego.
-     * Wymagana aby zadowolić kompilator przy obsłudze typów generycznych.
-     * 
-     * @param onEvent Funkcja obsługi zdarzeń raportowania
-     * @param columnKey Klucz kolumny w systemie raportowania
-     * @param filter Instancja filtra do renderowania
-     * @param data Dane filtra do wyświetlenia
-     */
-    @Composable
-    private fun <T : FilterData> RenderFilter(
-        onEvent: (ReportEvent) -> Unit,
-        columnKey: String,
-        filter: Filter<T>,
-        data: FilterData
-    ) {
-        @Suppress("UNCHECKED_CAST")
-        val specificData = data as T
-
-        filter.Render(onEvent, columnKey, specificData)
     }
 
     /**

@@ -1,33 +1,26 @@
 package org.octavius.report.filter
 
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import org.octavius.domain.EnumWithFormatter
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun <T> EnumDropdownMenu(
-    currentValue: T,
-    options: List<T>,
-    onValueChange: (T) -> Unit,
-    modifier: Modifier = Modifier
-) where T : Enum<T>, T : EnumWithFormatter<T> {
+internal fun <V> OptionMenu(options: List<V>, label: (V) -> String, selected: V, onSelect: (V) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
 
-    ExposedDropdownMenuBox(
-        expanded = expanded,
-        onExpandedChange = { expanded = it },
-        modifier = modifier
-    ) {
+    ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
         OutlinedTextField(
-            value = currentValue.toDisplayString(),
+            value = label(selected),
             onValueChange = {},
             readOnly = true,
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
@@ -36,18 +29,15 @@ fun <T> EnumDropdownMenu(
                 .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
         )
 
-        ExposedDropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false }
-        ) {
+        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             options.forEach { option ->
                 DropdownMenuItem(
-                    text = { Text(option.toDisplayString()) },
+                    text = { Text(label(option)) },
                     onClick = {
                         expanded = false
-                        onValueChange(option)
+                        onSelect(option)
                     },
-                    trailingIcon = if (currentValue == option) {
+                    trailingIcon = if (option == selected) {
                         { Icon(Icons.Default.Check, null) }
                     } else null
                 )
@@ -57,6 +47,31 @@ fun <T> EnumDropdownMenu(
 }
 
 @Composable
-fun FilterSpacer() {
+internal fun CheckboxRow(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Checkbox(checked = checked, onCheckedChange = onCheckedChange)
+        Text(label, modifier = Modifier.padding(start = 8.dp))
+    }
+}
+
+@Composable
+internal fun <V> RadioRow(
+    title: String,
+    options: List<V>,
+    label: (V) -> String,
+    selected: V,
+    onSelect: (V) -> Unit
+) {
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(end = 8.dp))
+        options.forEach { option ->
+            RadioButton(selected = option == selected, onClick = { onSelect(option) })
+            Text(label(option), modifier = Modifier.padding(end = 12.dp))
+        }
+    }
+}
+
+@Composable
+internal fun FilterSpacer() {
     Spacer(modifier = Modifier.height(8.dp))
 }

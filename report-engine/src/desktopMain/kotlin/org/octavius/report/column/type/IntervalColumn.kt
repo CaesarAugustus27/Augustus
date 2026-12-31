@@ -33,9 +33,7 @@ class IntervalColumn(
     private val formatter: (Duration?) -> String = { it?.toString() ?: "" } // Domyślny formatter
 ) : ReportColumn(header, ColumnWidth.Flexible(width), filterable, sortable) {
 
-    override fun createFilter(): Filter<*> {
-        return IntervalFilter()
-    }
+    override fun createFilter(isList: Boolean): Filter = IntervalFilter(isList)
 
     @Composable
     override fun RenderCell(item: Any?, modifier: Modifier) {

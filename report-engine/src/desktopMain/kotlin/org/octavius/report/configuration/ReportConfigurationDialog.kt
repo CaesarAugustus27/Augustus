@@ -180,7 +180,7 @@ private class SaveConfigurationDialogStateHolder(
             columnOrder = reportState.columnKeysOrder,
             sortOrder = reportState.sortOrder.map { (col, dir) -> SortConfiguration(col, dir) },
             pageSize = reportState.pagination.pageSize,
-            filters = reportState.filterData.map { (col, data) -> FilterConfig(col, data.serialize()) }
+            filters = reportState.filters.map { (col, state) -> FilterConfig(col, state) }
         )
     }
 }

@@ -25,19 +25,18 @@ The base query is wrapped in a subquery and stays unchanged, so it can be any va
 Data columns live in `org.octavius.report.column.type`. Each takes `header`, `width`, `sortable` and `filterable`, apart
 from `MultiRowColumn`, which wraps another column through `asList()`.
 
-| Column                     | Expected value                                       | Filter                                                           |
-|----------------------------|------------------------------------------------------|------------------------------------------------------------------|
-| `StringColumn`             | `String`                                             | exact, not exact, starts with, ends with, contains, not contains |
-| `NumberColumn<T : Number>` | any `Number`                                         | `=`, `≠`, `<`, `≤`, `>`, `≥`, range                              |
-| `BooleanColumn`            | `Boolean`                                            | true or false                                                    |
-| `EnumColumn<T>`            | enum implementing `EnumWithFormatter`                | multi-select, include or exclude the selection                   |
-| `DateTimeColumn<T>`        | `LocalDate`, `LocalDateTime`, `LocalTime`, `Instant` | `=`, `≠`, before, before or equal, after, after or equal, range  |
-| `IntervalColumn`           | `kotlin.time.Duration`                               | `=`, `≠`, `<`, `≤`, `>`, `≥`, range                              |
-| `ColorColumn`              | hex `String` (`#RRGGBB`, `#AARRGGBB`)                | text filter, the cell shows a color swatch                       |
-| `MultiRowColumn`           | `List<T>`                                            | the wrapped column's filter in list mode                         |
+| Column                     | Expected value                                       | Filter                                                 |
+|----------------------------|------------------------------------------------------|--------------------------------------------------------|
+| `StringColumn`             | `String`                                             | contains or not, starts with, ends with, equals or not |
+| `NumberColumn<T : Number>` | any `Number`                                         | `=`, `≠`, `<`, `≤`, `>`, `≥`, in or outside a range    |
+| `BooleanColumn`            | `Boolean`                                            | true or false                                          |
+| `EnumColumn<T>`            | enum implementing `EnumWithFormatter`                | one or none of the selected values                     |
+| `DateTimeColumn<T>`        | `LocalDate`, `LocalDateTime`, `LocalTime`, `Instant` | `=`, `≠`, `<`, `≤`, `>`, `≥`, in or outside a range    |
+| `IntervalColumn`           | `kotlin.time.Duration`                               | `=`, `≠`, `<`, `≤`, `>`, `≥`, in or outside a range    |
+| `ColorColumn`              | hex `String` (`#RRGGBB`, `#AARRGGBB`)                | text filter, the cell shows a color swatch             |
+| `MultiRowColumn`           | `List<T>`                                            | the wrapped column's filter on an array                |
 
-`NumberColumn` and `DateTimeColumn` need a `KClass` and a parser or adapter. These functions create them for the usual
-types:
+`NumberColumn` needs a parser and `DateTimeColumn` an adapter. These functions create them for the usual types:
 
 | Numbers                                                           | Date and time                                                           |
 |-------------------------------------------------------------------|-------------------------------------------------------------------------|
@@ -117,9 +116,21 @@ on first composition and cancels its fetches when it leaves the composition.
 Clicking a column header opens its filter. A header with an active filter shows an icon. Each filter builds a
 parameterised `QueryFragment`, and the fragments are joined with `AND` on top of the wrapped query.
 
+The state of a filter is a `FilterState`, the same for every column type:
+
+| Field          | Meaning                                                                                              |
+|----------------|------------------------------------------------------------------------------------------------------|
+| `operator`     | a `FilterOperator`, one of those the column type offers                                              |
+| `values`       | the entered values as text, for a range the lower and the upper bound, either of which can be `null` |
+| `elements`     | on a list, how many of its elements have to match: `Any`, `Every` or `None`                          |
+| `matchCase`    | the text filter tells upper and lower case apart                                                     |
+| `nullHandling` | condition on `NULL`, see below                                                                       |
+
+`ReportEvent.FilterChanged("authors", FilterState(FilterOperator.Contains, listOf("Tacitus")))` sets a filter from code.
+
 ### NULL handling
 
-Every filter has a `NullHandling` mode, independent of its value:
+`NullHandling` is independent of the value:
 
 | Mode      | Effect                                                                      |
 |-----------|-----------------------------------------------------------------------------|
@@ -131,8 +142,10 @@ A filter with no value is therefore active under `Include` and `Exclude`.
 
 ### List mode
 
-A column wrapped with `asList()` shows a list in one cell and filters an array column. The filter's `FilterMode` is
-`ListAny` (default), which matches when any element passes, or `ListAll`, which matches when every element does.
+A column wrapped with `asList()` shows a list in one cell and filters an array column. The popup then also asks how many
+elements have to match: any, every one, which an empty list passes, or none. Negated operators are left out, since
+"none contains" already says it. An enum column compares the whole list with the selected values instead: it has any,
+all, only or none of them.
 
 ```kotlin
 "publication_type" to EnumColumn(
@@ -250,12 +263,12 @@ manager.loadDefaultConfiguration("books_books")
 manager.deleteConfiguration("Wide layout", "books_books")
 ```
 
-Applying a layout drops the filters, sorting and visibility of columns the report no longer has. Columns added since the
-layout was saved end up last and hidden. The action and selection columns are not part of a layout: they always come
-first and stay visible.
+Applying a layout drops the filters, sorting and visibility of columns the report no longer has, and a filter whose
+operator its column no longer offers. Columns added since the layout was saved end up last and hidden. The action and
+selection columns are not part of a layout: they always come first and stay visible.
 
-The table and its types (`filter_config`, `sort_direction`, `sort_configuration`) come from a migration in this module,
-in the `public` sequence of the application.
+The table and its types (`filter_config`, `filter_state`, `filter_operator`, `list_elements`, `null_handling`,
+`sort_direction`, `sort_configuration`) come from migrations in this module, in the `public` sequence of the application.
 
 ## Localization
 
@@ -302,9 +315,10 @@ report-engine/
 │       └── special/                # Action and selection columns
 │
 ├── filter/
-│   ├── Filter.kt                   # SQL fragment, NULL handling, list mode
-│   ├── data/type/                  # FilterData, the serialisable state of each filter
-│   └── type/                       # One filter per column type
+│   ├── Filter.kt                   # List elements, NULL handling and the popup
+│   ├── FilterOperator.kt           # Every operator the popups offer
+│   ├── FilterState.kt              # State of a filter, also in saved layouts
+│   └── type/                       # One filter per column type: operators, condition, fields
 │
 ├── configuration/                  # Saved layouts: model, manager, dialog
 ├── management/                     # Column visibility and order, sort chips

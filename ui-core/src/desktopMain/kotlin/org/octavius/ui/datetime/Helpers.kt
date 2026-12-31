@@ -39,6 +39,8 @@ fun PickerTextField(
     onClear: (() -> Unit)? = null,
     isRequired: Boolean = false
 ) {
+    val isClearable = onClear != null && value.isNotEmpty()
+
     Box(modifier = modifier) {
         OutlinedTextField(
             value = value.ifEmpty { if (isRequired) Tr.Datetime.select() else Tr.Datetime.notSet() },
@@ -53,7 +55,7 @@ fun PickerTextField(
                 )
             },
             trailingIcon = {
-                if (onClear != null && value.isNotEmpty()) {
+                if (isClearable) {
                     IconButton(onClick = onClear) {
                         Icon(
                             imageVector = Icons.Default.Clear,
@@ -70,10 +72,12 @@ fun PickerTextField(
                 disabledTrailingIconColor = OutlinedTextFieldDefaults.colors().unfocusedTrailingIconColor,
             )
         )
-        // Nakładamy na wierzch klikalny, przezroczysty box
+        // Nakładamy na wierzch klikalny, przezroczysty box. Kończy się przed przyciskiem czyszczenia, bo inaczej
+        // zabierałby mu kliknięcia.
         Box(
             modifier = Modifier
                 .matchParentSize()
+                .padding(end = if (isClearable) 48.dp else 0.dp)
                 .clickable(onClick = onClick)
         )
     }

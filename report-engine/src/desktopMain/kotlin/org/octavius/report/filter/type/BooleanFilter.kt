@@ -1,99 +1,62 @@
 package org.octavius.report.filter.type
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
-import kotlinx.serialization.json.JsonObject
 import io.github.octaviusframework.client.query.QueryFragment
 import io.github.octaviusframework.client.query.withParam
-import org.octavius.report.FilterMode
-import org.octavius.report.ReportEvent
 import org.octavius.report.filter.Filter
-import org.octavius.report.filter.data.type.BooleanFilterData
+import org.octavius.report.filter.FilterOperator
+import org.octavius.report.filter.FilterState
 import org.octavius.report.localization.ReportTr
 
 class BooleanFilter(
+    isList: Boolean,
     private val trueText: String,
     private val falseText: String
-) : Filter<BooleanFilterData>() {
+) : Filter(operators = listOf(FilterOperator.Equals), perElement = isList) {
 
-    override fun createDefaultData() = BooleanFilterData()
+    private fun selected(state: FilterState): Boolean? = state.values.firstOrNull()?.toBooleanStrictOrNull()
 
-    override fun deserializeData(data: JsonObject) = BooleanFilterData.deserialize(data)
+    override fun condition(x: String, parameter: String, state: FilterState): QueryFragment? =
+        selected(state)?.let { "$x = @$parameter" withParam (parameter to it) }
 
     @Composable
-    override fun RenderFilterUI(onEvent: (ReportEvent) -> Unit, columnKey: String, data: BooleanFilterData) {
+    override fun ValuesField(state: FilterState, onChange: (FilterState) -> Unit) {
+        val selected = selected(state)
+        fun select(value: Boolean?) = onChange(state.copy(values = listOf(value?.toString())))
+
         Text(
             text = ReportTr.Filter.Boolean.filterByValue(),
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.padding(bottom = 16.dp)
         )
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            FilterChip(
-                selected = data.value == true,
-                onClick = {
-                    val value = if (data.value == true) null else true
-                    onEvent.invoke(ReportEvent.FilterChanged(columnKey, data.copy(value = value)))
-                },
-                label = { Text(trueText) },
-                leadingIcon = if (data.value == true) {
-                    {
-                        Icon(
-                            imageVector = Icons.Default.Check,
-                            contentDescription = null,
-                            modifier = Modifier.size(FilterChipDefaults.IconSize)
-                        )
-                    }
-                } else null
-            )
-
-            FilterChip(
-                selected = data.value == false,
-                onClick = {
-                    val value = if (data.value == false) null else false
-                    onEvent.invoke(ReportEvent.FilterChanged(columnKey, data.copy(value = value)))
-                },
-                label = { Text(falseText) },
-                leadingIcon = if (data.value == false) {
-                    {
-                        Icon(
-                            imageVector = Icons.Default.Close,
-                            contentDescription = null,
-                            modifier = Modifier.size(FilterChipDefaults.IconSize)
-                        )
-                    }
-                } else null
-            )
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ValueChip(trueText, Icons.Default.Check, selected == true) { select(if (it) true else null) }
+            ValueChip(falseText, Icons.Default.Close, selected == false) { select(if (it) false else null) }
         }
     }
 
-    override fun buildBaseQueryFragment(
-        columnName: String,
-        data: BooleanFilterData
-    ): QueryFragment? {
-        val booleanValue = data.value ?: return null
-
-        return when (data.mode) {
-            FilterMode.Single -> {
-                "$columnName = @$columnName" withParam (columnName to booleanValue)
-            }
-
-            FilterMode.ListAny -> {
-                "$columnName && @$columnName" withParam (columnName to listOf(booleanValue))
-            }
-
-            FilterMode.ListAll -> {
-                "$columnName @> @$columnName" withParam (columnName to listOf(booleanValue))
-            }
-        }
+    @Composable
+    private fun ValueChip(text: String, icon: ImageVector, selected: Boolean, onSelectedChange: (Boolean) -> Unit) {
+        FilterChip(
+            selected = selected,
+            onClick = { onSelectedChange(!selected) },
+            label = { Text(text) },
+            leadingIcon = if (selected) {
+                { Icon(icon, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
+            } else null
+        )
     }
 }

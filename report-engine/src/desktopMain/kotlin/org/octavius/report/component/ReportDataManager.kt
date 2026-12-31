@@ -9,8 +9,6 @@ import io.github.octaviusframework.client.query.QueryFragment
 import io.github.octaviusframework.client.query.join
 import org.octavius.report.ReportDataResult
 import org.octavius.report.configuration.SortDirection
-import org.octavius.report.filter.Filter
-import org.octavius.report.filter.data.FilterData
 
 /**
  * Manager odpowiedzialny za budowanie zapytań SQL i pobieranie danych dla raportów.
@@ -34,21 +32,10 @@ class ReportDataManager(
     val reportStructure: ReportStructure
 ) : KoinComponent {
     val db: OctaviusClient by inject()
-    private fun <T : FilterData> getQueryFragment(
-        columnName: String,
-        filter: Filter<T>,
-        data: FilterData
-    ): QueryFragment? {
-        @Suppress("UNCHECKED_CAST")
-        val specificData = data as T
-
-        return filter.createQueryFragment(columnName, specificData)
-    }
 
     private fun buildFilterClause(reportState: ReportState): QueryFragment {
-        val columnFilters = reportState.filterData.mapNotNull { (columnKey, filterData) ->
-            val column = reportStructure.getColumn(columnKey)
-            getQueryFragment(columnKey, column.filter!!, filterData)
+        val columnFilters = reportState.filters.mapNotNull { (columnKey, filterState) ->
+            reportStructure.getColumn(columnKey).filter!!.query(columnKey, filterState)
         }.join(" AND ")
 
         val searchFilter = reportStructure.getQuickSearchFilter(reportState.searchQuery)

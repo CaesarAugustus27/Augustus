@@ -11,16 +11,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import org.octavius.report.CellRendererUtils
-import org.octavius.report.FilterMode
 import org.octavius.report.column.ReportColumn
 import org.octavius.report.filter.Filter
-import org.octavius.report.filter.data.FilterData
 import kotlin.math.min
 
 /**
  * Wrapper kolumny pozwalający na wyświetlanie list elementów w jednej komórce.
  * Każdy element listy jest renderowany przez oryginalną kolumnę, a elementy są oddzielone separatorami.
- * Automatycznie zmienia kontekst filtra kolumny na listowy
+ * Filtr kolumny działa wtedy na tablicy.
  * 
  * @param wrappedColumn Oryginalna kolumna używana do renderowania pojedynczych elementów
  * @param maxVisibleItems Maksymalna liczba widocznych elementów w komórce (domyślnie 3)
@@ -36,14 +34,7 @@ class MultiRowColumn(
 ) {
 
 
-    override fun createFilter(): Filter<*> {
-        return wrappedColumn.createFilter()
-    }
-
-    override fun createFilterData(filter: Filter<*>): FilterData {
-        val filterData = super.createFilterData(filter)
-        return filterData.withMode(FilterMode.ListAny)
-    }
+    override fun createFilter(isList: Boolean): Filter = wrappedColumn.createFilter(isList = true)
 
     @Composable
     override fun RenderCell(item: Any?, modifier: Modifier) {

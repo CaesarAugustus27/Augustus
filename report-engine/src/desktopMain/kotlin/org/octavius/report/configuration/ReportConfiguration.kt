@@ -1,6 +1,6 @@
 package org.octavius.report.configuration
 
-import kotlinx.serialization.json.JsonObject
+import org.octavius.report.filter.FilterState
 import io.github.octaviusframework.annotation.PgCompositeType
 import io.github.octaviusframework.annotation.PgEnumType
 
@@ -32,5 +32,5 @@ data class SortConfiguration(
 @PgCompositeType
 data class FilterConfig(
     val columnName: String,
-    val config: JsonObject
+    val state: FilterState
 )

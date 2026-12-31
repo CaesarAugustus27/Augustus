@@ -1,194 +1,72 @@
 package org.octavius.report.filter.type
 
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material3.*
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import kotlinx.serialization.json.JsonObject
 import io.github.octaviusframework.client.query.QueryFragment
 import io.github.octaviusframework.client.query.withParam
-import org.octavius.report.FilterMode
-import org.octavius.report.ReportEvent
-import org.octavius.report.StringFilterDataType
-import org.octavius.report.filter.EnumDropdownMenu
+import org.octavius.localization.Tr
+import org.octavius.report.filter.CheckboxRow
 import org.octavius.report.filter.Filter
-import org.octavius.report.filter.FilterSpacer
-import org.octavius.report.filter.data.type.StringFilterData
+import org.octavius.report.filter.FilterOperator
+import org.octavius.report.filter.FilterState
 import org.octavius.report.localization.ReportTr
 
-class StringFilter: Filter<StringFilterData>() {
+class StringFilter(isList: Boolean) : Filter(
+    operators = if (isList) OPERATORS - setOf(FilterOperator.NotContains, FilterOperator.NotEquals) else OPERATORS,
+    perElement = isList
+) {
 
-    override fun createDefaultData(): StringFilterData = StringFilterData()
+    override fun condition(x: String, parameter: String, state: FilterState): QueryFragment? {
+        val text = state.values.firstOrNull()?.trim().orEmpty()
+        if (text.isEmpty()) return null
 
-    override fun deserializeData(data: JsonObject): StringFilterData = StringFilterData.deserialize(data)
+        val like = if (state.matchCase) "LIKE" else "ILIKE"
+        val escaped = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        return when (state.operator) {
+            FilterOperator.Contains -> "$x $like @$parameter" withParam (parameter to "%$escaped%")
+            FilterOperator.NotContains -> "$x NOT $like @$parameter" withParam (parameter to "%$escaped%")
+            FilterOperator.StartsWith -> "$x $like @$parameter" withParam (parameter to "$escaped%")
+            FilterOperator.EndsWith -> "$x $like @$parameter" withParam (parameter to "%$escaped")
+            FilterOperator.Equals -> "$x $like @$parameter" withParam (parameter to escaped)
+            FilterOperator.NotEquals -> "$x NOT $like @$parameter" withParam (parameter to escaped)
+            else -> unsupported(state.operator)
+        }
+    }
 
     @Composable
-    override fun RenderFilterUI(onEvent: (ReportEvent) -> Unit, columnKey: String, data: StringFilterData) {
+    override fun ValuesField(state: FilterState, onChange: (FilterState) -> Unit) {
+        val text = state.values.firstOrNull().orEmpty()
+
         OutlinedTextField(
-            value = data.value,
-            onValueChange = { onEvent.invoke(ReportEvent.FilterChanged(columnKey, data.copy(value = it))) },
-            label = { Text(ReportTr.Filter.String.value()) },
+            value = text,
+            onValueChange = { onChange(state.copy(values = listOf(it))) },
+            label = { Text(ReportTr.Filter.Value.single()) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
-            trailingIcon = {
-                if (data.value.isNotEmpty()) {
-                    IconButton(onClick =  { onEvent.invoke(ReportEvent.FilterChanged(columnKey, data.copy(value = ""))) }) {
-                        Icon(Icons.Default.Clear, ReportTr.Filter.General.clear())
+            trailingIcon = if (text.isNotEmpty()) {
+                {
+                    IconButton(onClick = { onChange(state.copy(values = emptyList())) }) {
+                        Icon(Icons.Default.Clear, Tr.Action.clear())
                     }
                 }
-            }
+            } else null
         )
-
-        FilterSpacer()
-
-        EnumDropdownMenu(
-            currentValue = data.filterType,
-            options = StringFilterDataType.entries,
-            onValueChange =  { onEvent.invoke(ReportEvent.FilterChanged(columnKey, data.copy(filterType = it))) },
-        )
-
-
-        FilterSpacer()
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Checkbox(
-                checked = data.caseSensitive,
-                onCheckedChange =  { onEvent.invoke(ReportEvent.FilterChanged(columnKey, data.copy(caseSensitive = it))) },
-            )
-            Text(
-                text = ReportTr.Filter.String.caseSensitive(),
-                modifier = Modifier.padding(start = 8.dp)
-            )
-        }
+        CheckboxRow(ReportTr.Filter.matchCase(), state.matchCase) { onChange(state.copy(matchCase = it)) }
     }
-
-
-
-    override fun buildBaseQueryFragment(
-        columnName: String,
-        data: StringFilterData
-    ): QueryFragment? {
-        val value = data.value.trim()
-        if (value.isEmpty()) return null
-        val filterType = data.filterType
-        val caseSensitive = data.caseSensitive
-        return when (data.mode) {
-            FilterMode.Single -> buildSingleStringQuery(columnName, value, filterType, caseSensitive)
-            FilterMode.ListAny -> buildListStringQuery(columnName, value, filterType, caseSensitive, false)
-            FilterMode.ListAll -> buildListStringQuery(columnName, value, filterType, caseSensitive, true)
-        }
-    }
-
-    // Funkcja pomocnicza do "ucieczki" znaków specjalnych dla LIKE
-    fun escapeSqlLike(value: String): String {
-        return value.replace("%", "\\%").replace("_", "\\_")
-    }
-
-    private fun buildSingleStringQuery(
-        columnName: String,
-        searchValue: String,
-        filterType: StringFilterDataType,
-        caseSensitive: Boolean
-    ): QueryFragment {
-        // Obsługa przypadków równościowych (=, <>)
-        if (filterType == StringFilterDataType.Exact || filterType == StringFilterDataType.NotExact) {
-            val operator = if (filterType == StringFilterDataType.Exact) "=" else "<>"
-
-            return if (caseSensitive) {
-                // Czułe na wielkość liter: WHERE columnName = 'Wartość'
-                val querySql = "$columnName $operator @$columnName"
-                QueryFragment(querySql, mapOf(columnName to searchValue))
-            } else {
-                // Niezależne od wielkości liter: WHERE LOWER(columnName) = 'wartość'
-                val querySql = "LOWER($columnName) $operator @$columnName"
-                // Przekazujemy już zmienioną na małe litery wartość
-                querySql withParam (columnName to searchValue.lowercase())
-            }
-        }
-
-        // Dla wszystkich wariantów LIKE
-        val operator = if (caseSensitive) "LIKE" else "ILIKE"
-        val notOperator = if (caseSensitive) "NOT LIKE" else "NOT ILIKE"
-
-        val escapedSearchValue = escapeSqlLike(searchValue)
-
-        val pattern = when (filterType) {
-            StringFilterDataType.StartsWith -> "$escapedSearchValue%"
-            StringFilterDataType.EndsWith -> "%$escapedSearchValue"
-            StringFilterDataType.Contains, StringFilterDataType.NotContains -> "%$escapedSearchValue%"
-        }
-
-        val finalOperator = if (filterType == StringFilterDataType.NotContains) notOperator else operator
-
-        return "$columnName $finalOperator @$columnName" withParam (columnName to pattern)
-    }
-
-    private fun buildListStringQuery(
-        columnName: String,
-        searchValue: String,
-        filterType: StringFilterDataType,
-        caseSensitive: Boolean,
-        isAllMode: Boolean // true = ALL, false = ANY
-    ): QueryFragment {
-        // 1. Zdefiniujmy operator LIKE/ILIKE na podstawie czułości
-        val likeOperator = if (caseSensitive) "LIKE" else "ILIKE"
-        val notLikeOperator = if (caseSensitive) "NOT LIKE" else "NOT ILIKE"
-
-        val escapedSearchValue = escapeSqlLike(searchValue)
-
-        // 3. Obsługa przypadków równościowych (Exact, NotExact)
-        if (filterType == StringFilterDataType.Exact || filterType == StringFilterDataType.NotExact) {
-            val operator = if (filterType == StringFilterDataType.Exact) "=" else "<>"
-
-            // Zawsze używamy UNNEST dla spójności logiki `isAllMode`
-            val innerCondition = if (caseSensitive) "elem $operator @$columnName" else "LOWER(elem) $operator @$columnName"
-            val valueParam = if (caseSensitive) searchValue else searchValue.lowercase()
-
-            val querySql = if (isAllMode) {
-                // ALL: Sprawdź, czy NIE ISTNIEJE element, który NIE spełnia warunku.
-                // Dla Exact: "czy nie istnieje element, który jest różny od szukanego" -> "wszystkie są równe"
-                // Dla NotExact: "czy nie istnieje element, który jest równy szukanemu" -> "wszystkie są różne"
-                "NOT EXISTS (SELECT 1 FROM unnest($columnName) AS elem WHERE NOT ($innerCondition))"
-            } else {
-                // ANY: Sprawdź, czy ISTNIEJE element, który spełnia warunek.
-                "EXISTS (SELECT 1 FROM unnest($columnName) AS elem WHERE $innerCondition)"
-            }
-            return querySql withParam (columnName to valueParam)
-        }
-
-        // 4. Obsługa przypadków z wzorcami (Contains, StartsWith, EndsWith, etc.)
-        val (pattern, currentLikeOperator) = when (filterType) {
-            StringFilterDataType.Contains    -> Pair("%$escapedSearchValue%", likeOperator)
-            StringFilterDataType.StartsWith  -> Pair("$escapedSearchValue%", likeOperator)
-            StringFilterDataType.EndsWith    -> Pair("%$escapedSearchValue", likeOperator)
-            StringFilterDataType.NotContains -> Pair("%$escapedSearchValue%", notLikeOperator)
-        }
-
-        val innerCondition = "elem $currentLikeOperator @$columnName"
-
-        val querySql = if (isAllMode) {
-            // ALL: Czy NIE ISTNIEJE element, który NIE spełnia warunku?
-            // np. dla Contains: "wszystkie elementy zawierają wartość"
-            // np. dla NotContains: "wszystkie elementy nie zawierają wartości" (czyli żaden nie zawiera)
-            "NOT EXISTS (SELECT 1 FROM unnest($columnName) AS elem WHERE NOT ($innerCondition))"
-        } else {
-            // ANY: Czy ISTNIEJE element, który spełnia warunek?
-            // np. dla Contains: "co najmniej jeden element zawiera wartość"
-            // np. dla NotContains: "co najmniej jeden element nie zawiera wartości"
-            "EXISTS (SELECT 1 FROM unnest($columnName) AS elem WHERE $innerCondition)"
-        }
-
-        return querySql withParam (columnName to pattern)
-    }
-
-
 }
+
+private val OPERATORS = listOf(
+    FilterOperator.Contains,
+    FilterOperator.NotContains,
+    FilterOperator.StartsWith,
+    FilterOperator.EndsWith,
+    FilterOperator.Equals,
+    FilterOperator.NotEquals
+)

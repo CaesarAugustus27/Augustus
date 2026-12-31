@@ -16,7 +16,6 @@ import org.octavius.report.column.ReportColumn
 import org.octavius.report.filter.Filter
 import org.octavius.report.filter.type.DateTimeFilter
 import org.octavius.util.*
-import kotlin.reflect.KClass
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
@@ -26,7 +25,6 @@ import kotlin.time.Instant
  *
  * @param T Typ daty/czasu (np. LocalDate, LocalDateTime, Instant, LocalTime).
  * @param header Nagłówek kolumny
- * @param kClass Klasa typu T, używana do deserializacji filtra.
  * @param adapter Adapter specyficzny dla typu T, służący do formatowania i konwersji.
  * @param width Względna szerokość kolumny (domyślnie 1.0)
  * @param sortable Czy kolumna obsługuje sortowanie (domyślnie true)
@@ -34,16 +32,13 @@ import kotlin.time.Instant
  */
 class DateTimeColumn<T : Any>(
     header: String,
-    private val kClass: KClass<T>,
     private val adapter: DateTimeAdapter<T>,
     width: Float = 1f,
     sortable: Boolean = true,
     filterable: Boolean = true,
 ) : ReportColumn(header, ColumnWidth.Flexible(width), filterable, sortable) {
 
-    override fun createFilter(): Filter<*> {
-        return DateTimeFilter(kClass, adapter)
-    }
+    override fun createFilter(isList: Boolean): Filter = DateTimeFilter(isList, adapter)
 
     @Composable
     override fun RenderCell(item: Any?, modifier: Modifier) {
@@ -76,7 +71,6 @@ fun DateColumn(
     filterable: Boolean = true,
 ) = DateTimeColumn(
     header = header,
-    kClass = LocalDate::class,
     adapter = DateAdapter,
     width = width,
     sortable = sortable,
@@ -94,7 +88,6 @@ fun LocalDateTimeColumn(
     filterable: Boolean = true,
 ) = DateTimeColumn(
     header = header,
-    kClass = LocalDateTime::class,
     adapter = LocalDateTimeAdapter,
     width = width,
     sortable = sortable,
@@ -114,7 +107,6 @@ fun InstantColumn(
     timeZone: TimeZone = TimeZone.currentSystemDefault(), // Możliwość zmiany strefy czasowej dla wyświetlania
 ) = DateTimeColumn(
     header = header,
-    kClass = Instant::class,
     adapter = InstantAdapter(timeZone),
     width = width,
     sortable = sortable,
@@ -132,7 +124,6 @@ fun LocalTimeColumn(
     filterable: Boolean = true,
 ) = DateTimeColumn(
     header = header,
-    kClass = LocalTime::class,
     adapter = LocalTimeAdapter,
     width = width,
     sortable = sortable,
