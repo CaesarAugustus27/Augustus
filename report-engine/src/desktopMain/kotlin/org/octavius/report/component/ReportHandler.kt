@@ -113,6 +113,7 @@ class ReportHandler(
             )
             is ReportEvent.ColumnOrderChanged -> currentState.copy(columnKeysOrder = event.newColumnOrder)
             is ReportEvent.ColumnVisibilityChanged -> currentState.copy(visibleColumns = event.newVisibleColumns)
+            is ReportEvent.ColumnWeightsChanged -> currentState.copy(columnWeights = event.newColumnWeights)
             is ReportEvent.SelectionChanged -> currentState.copy(selectedRows = event.newSelectedRows)
             is ReportEvent.ApplyConfiguration -> applyConfiguration(currentState, event.configuration)
             // Eventy które nie zmieniają stanu bezpośrednio
@@ -162,8 +163,8 @@ class ReportHandler(
     //-------------------------------------------Configuration----------------------------------------------------------
 
     private fun applyConfiguration(state: ReportState, configuration: ReportConfiguration): ReportState {
-        // Układ mógł powstać przy innym zestawie kolumn. Filtry, sortowanie i widoczność kolumn, których już nie
-        // ma, odpadają.
+        // Układ mógł powstać przy innym zestawie kolumn. Filtry, sortowanie, szerokość i widoczność kolumn, których
+        // już nie ma, odpadają.
         val allColumnKeys = reportStructure.getAllColumns().keys
 
         // Odpada też filtr z operatorem, którego kolumna nie ma, bo zmieniła typ.
@@ -187,6 +188,8 @@ class ReportHandler(
             pagination = state.pagination.copy(currentPage = 0, pageSize = configuration.pageSize),
             visibleColumns = (specialColumnKeys + configuration.visibleColumns.filter { it in manageableColumnKeys }).toSet(),
             columnKeysOrder = columnOrder,
+            columnWeights = configuration.columnWidths.filter { it.columnName in allColumnKeys }
+                .associate { (columnName, weight) -> columnName to weight },
             sortOrder = configuration.sortOrder.filter { it.columnName in allColumnKeys }
                 .map { (columnName, sortDirection) -> columnName to sortDirection },
             filters = newFilters

@@ -1,6 +1,8 @@
 package org.octavius.report.component
 
+import org.octavius.report.ColumnWidth
 import org.octavius.report.ReportPaginationState
+import org.octavius.report.column.ReportColumn
 import org.octavius.report.configuration.SortDirection
 import org.octavius.report.filter.FilterState
 
@@ -13,7 +15,7 @@ import org.octavius.report.filter.FilterState
  * Składa się z następujących sekcji:
  * - **Dane i stan**: Dane tabeli, ładowanie, błędy
  * - **Paginacja**: Aktualna strona, rozmiar strony, całkowita liczba elementów
- * - **Kolumny**: Kolejność i widoczność kolumn
+ * - **Kolumny**: Kolejność, widoczność i szerokości kolumn
  * - **Filtrowanie**: Stany wszystkich filtrów kolumn i wyszukiwania globalnego
  * - **Sortowanie**: Aktualnie aktywne kryteria sortowania
  *
@@ -31,6 +33,8 @@ data class ReportState(
     val visibleColumns: Set<String> = emptySet(),
     // Oryginalna kolejność widocznych kolumn
     val originalVisibleColumns: Set<String> = emptySet(),
+    // Wagi kolumn, którym użytkownik zmienił szerokość. Pozostałe mają wagę z definicji.
+    val columnWeights: Map<String, Float> = emptyMap(),
     //----------------------------------------------Zmiany domyślnego SQLa----------------------------------------------
     // Kolejność sortowania
     val sortOrder: List<Pair<String, SortDirection>> = emptyList(),
@@ -43,6 +47,11 @@ data class ReportState(
     val selectedRows: Map<Any?, Map<String, Any?>> = emptyMap()
 ) {
 
+    /** Szerokość kolumny w tabeli, wspólna dla nagłówka i wierszy. */
+    fun widthOf(columnKey: String, column: ReportColumn): ColumnWidth = when (val width = column.width) {
+        is ColumnWidth.Fixed -> width
+        is ColumnWidth.Flexible -> ColumnWidth.Flexible(columnWeights[columnKey] ?: width.weight)
+    }
 
     companion object {
         fun initial(structure: ReportStructure): ReportState {

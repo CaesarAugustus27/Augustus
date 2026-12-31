@@ -15,7 +15,7 @@ sealed interface ReportEvent {
         is PageChanged, is PageSizeChanged, is SortOrderChanged,
         is FilterChanged, is ClearFilter, is ApplyConfiguration -> true
 
-        is ColumnVisibilityChanged, is ColumnOrderChanged, is SelectionChanged -> false
+        is ColumnVisibilityChanged, is ColumnOrderChanged, is ColumnWeightsChanged, is SelectionChanged -> false
     }
     // Inicjalizacja i odświeżanie
     object Initialize : ReportEvent
@@ -37,6 +37,7 @@ sealed interface ReportEvent {
     // Zarządzanie kolumnami
     data class ColumnVisibilityChanged(val newVisibleColumns: Set<String>) : ReportEvent
     data class ColumnOrderChanged(val newColumnOrder: List<String>) : ReportEvent
+    data class ColumnWeightsChanged(val newColumnWeights: Map<String, Float>) : ReportEvent
 
     // Zaznaczenie wierszy: dane wiersza pod jego kluczem
     data class SelectionChanged(val newSelectedRows: Map<Any?, Map<String, Any?>>) : ReportEvent

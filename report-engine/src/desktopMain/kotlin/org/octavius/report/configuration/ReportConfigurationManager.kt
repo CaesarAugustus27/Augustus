@@ -22,6 +22,7 @@ class ReportConfigurationManager : KoinComponent {
                     "sort_order" to "EXCLUDED.sort_order",
                     "visible_columns" to "EXCLUDED.visible_columns",
                     "column_order" to "EXCLUDED.column_order",
+                    "column_widths" to "EXCLUDED.column_widths",
                     "page_size" to "EXCLUDED.page_size",
                     "is_default" to "EXCLUDED.is_default",
                     "filters" to "EXCLUDED.filters"

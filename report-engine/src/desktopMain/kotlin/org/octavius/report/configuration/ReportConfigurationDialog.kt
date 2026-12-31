@@ -178,6 +178,7 @@ private class SaveConfigurationDialogStateHolder(
             isDefault = isDefault,
             visibleColumns = reportState.visibleColumns.toList(),
             columnOrder = reportState.columnKeysOrder,
+            columnWidths = reportState.columnWeights.map { (col, weight) -> WidthConfiguration(col, weight) },
             sortOrder = reportState.sortOrder.map { (col, dir) -> SortConfiguration(col, dir) },
             pageSize = reportState.pagination.pageSize,
             filters = reportState.filters.map { (col, state) -> FilterConfig(col, state) }

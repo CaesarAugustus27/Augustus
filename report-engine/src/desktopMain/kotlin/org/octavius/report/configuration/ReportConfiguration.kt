@@ -12,6 +12,7 @@ data class ReportConfiguration(
     val isDefault: Boolean = false,
     val visibleColumns: List<String>,
     val columnOrder: List<String>,
+    val columnWidths: List<WidthConfiguration>,
     val sortOrder: List<SortConfiguration>,
     val pageSize: Long,
     val filters: List<FilterConfig>
@@ -27,6 +28,13 @@ enum class SortDirection {
 data class SortConfiguration(
     val columnName: String,
     val sortDirection: SortDirection
+)
+
+/** Waga kolumny, której użytkownik zmienił szerokość. */
+@PgCompositeType
+data class WidthConfiguration(
+    val columnName: String,
+    val weight: Float
 )
 
 @PgCompositeType

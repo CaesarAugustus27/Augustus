@@ -42,7 +42,9 @@ from `MultiRowColumn`, which wraps another column through `asList()`.
 |-------------------------------------------------------------------|-------------------------------------------------------------------------|
 | `IntegerColumn`, `LongColumn`, `DoubleColumn`, `BigDecimalColumn` | `DateColumn`, `LocalDateTimeColumn`, `LocalTimeColumn`, `InstantColumn` |
 
-`width` is a weight, `1f` by default. A column with `width = 2f` gets twice the share of a `1f` column.
+`width` is a weight, `1f` by default. A column with `width = 2f` gets twice the share of a `1f` column. Dragging the
+line between two headers moves width from one column to the other, and a double click on it brings back the widths from
+the code.
 
 ## Quick start
 
@@ -248,9 +250,9 @@ differently overrides `getRowKey()`.
 
 ## Saved layouts
 
-A layout stores visible columns, column order, sort order, page size and the state of every filter. The configuration
-dialog in the search bar manages layouts. The layout marked as default is applied when the report opens, so a report can
-start with filters already set.
+A layout stores visible columns, column order, changed column widths, sort order, page size and the state of every
+filter. The configuration dialog in the search bar manages layouts. The layout marked as default is applied when the
+report opens, so a report can start with filters already set.
 
 `ReportConfigurationManager` keeps them in `public.report_configurations`, keyed by layout name and report name:
 
@@ -263,12 +265,13 @@ manager.loadDefaultConfiguration("books_books")
 manager.deleteConfiguration("Wide layout", "books_books")
 ```
 
-Applying a layout drops the filters, sorting and visibility of columns the report no longer has, and a filter whose
-operator its column no longer offers. Columns added since the layout was saved end up last and hidden. The action and
-selection columns are not part of a layout: they always come first and stay visible.
+Applying a layout drops the filters, sorting, width and visibility of columns the report no longer has, and a filter
+whose operator its column no longer offers. Columns added since the layout was saved end up last and hidden. The action
+and selection columns are not part of a layout: they always come first and stay visible.
 
 The table and its types (`filter_config`, `filter_state`, `filter_operator`, `list_elements`, `null_handling`,
-`sort_direction`, `sort_configuration`) come from migrations in this module, in the `public` sequence of the application.
+`sort_direction`, `sort_configuration`, `width_configuration`) come from migrations in this module, in the `public`
+sequence of the application.
 
 ## Localization
 
@@ -292,7 +295,7 @@ UI ──ReportEvent──▶ ReportHandler ──reduce──▶ ReportState �
 | `SearchQueryChanged`, `FilterChanged`, `ClearFilter` | yes          |
 | `PageChanged`, `PageSizeChanged`, `SortOrderChanged` | yes          |
 | `ColumnVisibilityChanged`, `ColumnOrderChanged`      | no           |
-| `SelectionChanged`                                   | no           |
+| `ColumnWeightsChanged`, `SelectionChanged`           | no           |
 
 A new fetch cancels the previous one, whose result is then dropped. `ReportDataManager` first runs `COUNT(*)` on the
 filtered subquery and skips the main query when the count is zero. A database failure comes back as

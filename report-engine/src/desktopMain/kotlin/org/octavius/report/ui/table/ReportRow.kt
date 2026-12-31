@@ -7,7 +7,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import org.octavius.report.ColumnWidth
 import org.octavius.report.column.type.special.SpecialColumn
 import org.octavius.report.component.LocalReportHandler
 import org.octavius.report.component.ReportState
@@ -30,10 +29,7 @@ fun ReportRow(
         visibleColumns.forEachIndexed { index, key ->
             val column = reportHandler.reportStructure.getColumn(key)
 
-            val cellModifier = when (val colWidth = column.width) {
-                is ColumnWidth.Fixed -> Modifier.width(colWidth.width)
-                is ColumnWidth.Flexible -> Modifier.weight(colWidth.weight)
-            }
+            val cellModifier = columnWidth(reportState.widthOf(key, column))
 
             Box(
                 modifier = cellModifier,
