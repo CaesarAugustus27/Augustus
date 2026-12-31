@@ -44,6 +44,7 @@ kotlin {
             implementation(libs.koin.compose)
             implementation(libs.koin.slf4j)
 
+            implementation(libs.kotlin.logging)
             // Implementacja loggera
             implementation(libs.logback.classic)
         }

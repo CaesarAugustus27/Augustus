@@ -27,5 +27,11 @@ kotlin {
             // StateFlow w AppRouter, SharedFlow w NavigationEventBus
             implementation(libs.kotlinx.coroutines.core)
         }
+
+        val desktopMain by getting {
+            dependencies {
+                implementation(libs.kotlin.logging)
+            }
+        }
     }
 }

@@ -42,6 +42,7 @@ kotlin {
             implementation(libs.koin.compose)
 
             implementation(libs.ktor.server.core)
+            implementation(libs.kotlin.logging)
         }
 
         jsMain.dependencies {

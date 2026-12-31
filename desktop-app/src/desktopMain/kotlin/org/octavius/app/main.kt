@@ -12,12 +12,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.*
 import io.github.octaviusframework.client.OctaviusClient
 import io.github.octaviusframework.driver.concurrent.OctaviusDispatchers
+import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.collectLatest
 import org.koin.core.Koin
 import org.koin.core.context.GlobalContext.stopKoin
 import org.koin.core.context.startKoin
 import org.koin.dsl.module
+import org.koin.logger.slf4jLogger
 import org.octavius.contract.ApiModule
 import org.octavius.api.server.EmbeddedServer
 import org.octavius.app.localization.AppTr
@@ -34,6 +36,8 @@ import org.octavius.ui.navigation.MainTopAppBar
 import org.octavius.ui.window.CustomTitleBar
 import org.octavius.ui.window.rememberAppIcon
 import java.awt.Frame
+
+private val logger = KotlinLogging.logger {}
 
 // Prosty enum do zarządzania stanem aplikacji
 private enum class AppState {
@@ -55,7 +59,7 @@ fun main() {
     val featureSchemas = features.mapNotNull { it.schema }
 
     val koin = startKoin {
-        printLogger()
+        slf4jLogger()
         allowOverride(true)
         modules(
             module { single { settingsManager } },
@@ -132,7 +136,7 @@ private fun ApplicationScope.AppLoadingScreen(
                 koin.get<OctaviusClient>()
                 true
             } catch (e: Exception) {
-                e.printStackTrace()
+                logger.error(e) { "Nie udało się przygotować bazy" }
                 false
             }
         }
@@ -233,8 +237,6 @@ private fun AppLifecycleManager(apiModules: List<ApiModule>, tabs: List<Tab>) {
     DisposableEffect(Unit) {
         AppRouter.initialize(tabs)
 
-        println("Starting Ktor server in background...")
-
         // Uruchamiamy serwer w korutynie w tle
         val serverScope = CoroutineScope(Dispatchers.IO)
         val job = serverScope.launch {
@@ -242,7 +244,6 @@ private fun AppLifecycleManager(apiModules: List<ApiModule>, tabs: List<Tab>) {
         }
 
         onDispose {
-            println("onDispose triggered. Shutting down server.")
             server.stop() // Grzecznie zatrzymujemy serwer
             job.cancel() // Anulujemy korutynę na wszelki wypadek
             serverScope.cancel() // Czyścimy cały scope
@@ -265,7 +266,7 @@ private fun FrameWindowScope.NavigationHandler(screenFactories: Map<String, Scre
                         screenFactories[event.screenId]?.let { factory ->
                             val screen = factory.create(event.payload)
                             AppRouter.navigateTo(screen, event.tabId)
-                        } ?: println("Error: No factory for screenId: ${event.screenId}")
+                        } ?: logger.error { "Brak ekranu o screenId: ${event.screenId}" }
                     }
                 }
             }

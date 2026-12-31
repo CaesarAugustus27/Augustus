@@ -64,11 +64,7 @@ fun databaseModule(featureSchemas: List<String>) = module {
                     typeManager.registerParameterConverter(DurationAsPgIntervalConverter)
                 }
 
-                val scan = registerAnnotatedTypes("org.octavius")
-                println("Octavius registered $scan")
-                if (scan.unresolved.isNotEmpty()) {
-                    println("Octavius: brak typu w bazie dla ${scan.unresolved}")
-                }
+                registerAnnotatedTypes("org.octavius")
             }
         } catch (e: Throwable) {
             dataSource.close()

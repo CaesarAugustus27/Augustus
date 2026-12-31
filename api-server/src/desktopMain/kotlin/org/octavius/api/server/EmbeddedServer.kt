@@ -1,5 +1,6 @@
 package org.octavius.api.server
 
+import io.github.oshai.kotlinlogging.KotlinLogging
 import io.ktor.http.*
 import io.ktor.serialization.kotlinx.json.*
 import io.ktor.server.application.*
@@ -10,6 +11,8 @@ import io.ktor.server.plugins.cors.routing.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import org.octavius.contract.ApiModule
+
+private val logger = KotlinLogging.logger {}
 
 class EmbeddedServer(private val apiModules: List<ApiModule>) {
 
@@ -33,11 +36,11 @@ class EmbeddedServer(private val apiModules: List<ApiModule>) {
     }
 
     fun stop() {
-        println("Stopping Ktor server gracefully...")
+        logger.info { "Zatrzymywanie serwera API" }
         // Dajemy serwerowi 1 sekundę na dokończenie aktywnych żądań
         // i maksymalnie 5 sekund na całkowite zamknięcie.
         engine.stop(1000, 5000)
-        println("Ktor server stopped.")
+        logger.info { "Serwer API zatrzymany" }
     }
 }
 

@@ -1,8 +1,11 @@
 package org.octavius.navigation
 
+import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+
+private val logger = KotlinLogging.logger {}
 
 /**
  * Aktywna zakładka i stos ekranów każdej zakładki, od ekranu głównego do tego na szczycie.
@@ -51,11 +54,11 @@ object AppRouter {
         }
     }
 
-    /** Robi aktywną zakładkę o [Tab.id] równym [tabId]. Nieznane id tylko wypisuje ostrzeżenie na konsolę. */
+    /** Robi aktywną zakładkę o [Tab.id] równym [tabId]. Nieznane id kończy się tylko ostrzeżeniem w logu. */
     fun switchToTab(tabId: String) {
         tabsById[tabId]?.let { tab ->
             switchToTab(tab)
-        } ?: println("Warning: Nie znaleziono zakładki o ID: $tabId")
+        } ?: logger.warn { "Nie znaleziono zakładki o ID: $tabId" }
     }
 
     /** Kładzie [screen] na szczyt stosu aktywnej zakładki. */
@@ -73,12 +76,12 @@ object AppRouter {
 
     /**
      * Przełącza na zakładkę o [Tab.id] równym [tabId] i kładzie [screen] na szczyt jej stosu, w jednej zmianie
-     * [state]. Nieznane id tylko wypisuje ostrzeżenie na konsolę.
+     * [state]. Nieznane id kończy się tylko ostrzeżeniem w logu.
      */
     fun navigateTo(screen: Screen, tabId: String) {
         val targetTab = tabsById[tabId]
         if (targetTab == null) {
-            println("Warning: Próba nawigacji do nieistniejącej zakładki o ID: $tabId")
+            logger.warn { "Próba nawigacji do nieistniejącej zakładki o ID: $tabId" }
             return
         }
         _state.update { currentState ->

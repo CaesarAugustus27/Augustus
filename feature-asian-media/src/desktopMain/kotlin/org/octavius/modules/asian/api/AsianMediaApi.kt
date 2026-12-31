@@ -1,5 +1,6 @@
 package org.octavius.modules.asian.api
 
+import io.github.oshai.kotlinlogging.KotlinLogging
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.request.*
 import io.ktor.server.response.*
@@ -32,6 +33,8 @@ import org.octavius.modules.asian.model.PublicationSummary
 import org.octavius.modules.asian.model.TitleOpenRequest
 import org.octavius.navigation.NavigationEvent
 import org.octavius.navigation.NavigationEventBus
+
+private val logger = KotlinLogging.logger {}
 
 /**
  * Implementacja ApiModule dla funkcjonalności "Asian Media".
@@ -106,7 +109,7 @@ class AsianMediaApi : ApiModule, KoinComponent {
 
             when (result) {
                 is DataResult.Failure -> {
-                    println("Błąd wyszukiwania trigramowego: ${result.error.message}")
+                    logger.error(result.error) { "Błąd wyszukiwania trigramowego" }
                     call.respond(PublicationCheckResponse(found = false))
                 }
                 is DataResult.Success -> {
@@ -201,7 +204,7 @@ class AsianMediaApi : ApiModule, KoinComponent {
                     // Pobierz wynik z pierwszego kroku, używając bezpiecznego uchwytu
                     val newId = result.value.get(titleIdHandle)
 
-                    println("API: Pomyślnie dodano tytuł z ID: $newId. Wysyłanie zdarzenia nawigacyjnego...")
+                    logger.info { "Dodano tytuł $newId z wtyczki" }
                     openInForm(newId)
 
                     call.respond(
@@ -347,7 +350,7 @@ class AsianMediaApi : ApiModule, KoinComponent {
                 """
             ).fetchRow("site" to externalId.site, "id" to externalId.id)
         }
-            .onFailure { println("Błąd wyszukiwania po identyfikatorze serii: ${it.message}") }
+            .onFailure { logger.error(it) { "Błąd wyszukiwania po identyfikatorze serii" } }
             .getOrNull()
             ?.let { row -> row.get<Int>("id") to row.get<String>("main_title") }
 
@@ -356,7 +359,7 @@ class AsianMediaApi : ApiModule, KoinComponent {
             db.rawQuery("SELECT publication_type, status FROM asian_media.publications WHERE title_id = @id ORDER BY publication_type")
                 .fetchRows("id" to titleId)
         }
-            .onFailure { println("Błąd odczytu publikacji tytułu $titleId: ${it.message}") }
+            .onFailure { logger.error(it) { "Błąd odczytu publikacji tytułu $titleId" } }
             .getOrNull().orEmpty()
             .map { row -> PublicationSummary(row["publication_type"], row["status"]) }
 

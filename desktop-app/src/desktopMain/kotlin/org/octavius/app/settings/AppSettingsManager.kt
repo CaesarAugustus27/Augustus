@@ -1,6 +1,7 @@
 package org.octavius.app.settings
 
 import io.github.octaviusframework.i18n.core.OctaviusI18n
+import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -8,6 +9,8 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.octavius.app.settings.domain.AppSettings
 import java.io.File
+
+private val logger = KotlinLogging.logger {}
 
 /**
  * Manager for application settings stored in a JSON file.
@@ -60,7 +63,7 @@ class AppSettingsManager {
             val jsonString = json.encodeToString(settings)
             settingsFile.writeText(jsonString)
         } catch (e: Exception) {
-            e.printStackTrace()
+            logger.error(e) { "Nie udało się zapisać ustawień" }
         }
     }
 
@@ -75,7 +78,7 @@ class AppSettingsManager {
                 default
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            logger.error(e) { "Nie udało się wczytać ustawień, zostają domyślne" }
             AppSettings()
         }
     }
