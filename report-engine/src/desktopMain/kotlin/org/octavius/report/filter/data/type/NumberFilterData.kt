@@ -18,7 +18,9 @@ data class NumberFilterData<T : Number>(
 ) : FilterData {
 
     override fun isActive(): Boolean {
-        return minValue != null || maxValue != null || nullHandling != NullHandling.Ignore
+        // „Do” dotyczy tylko zakresu. Po zmianie operatora zostaje w danych, ale nie filtruje.
+        val hasValue = minValue != null || (filterType == NumberFilterDataType.Range && maxValue != null)
+        return hasValue || nullHandling != NullHandling.Ignore
     }
 
     override fun serialize(): JsonObject {

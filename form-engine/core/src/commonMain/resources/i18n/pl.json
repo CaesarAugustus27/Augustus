@@ -35,7 +35,6 @@
     "duplicateInRow": "Duplikat wartości w wierszu {row}",
     "fieldRequired": "To pole jest wymagane",
     "invalidFormat": "Nieprawidłowy format",
-    "invalidNumberFormat": "Nieprawidłowy format liczby",
     "itemError": "Element {item}: {message}",
     "maxDecimalPlaces": "Maksymalnie {places} miejsc po przecinku",
     "maxInterval": "Interwał musi być krótszy niż {max}",

@@ -315,6 +315,6 @@ report-engine/
     └── db/migration/public/        # report_configurations and its types
 ```
 
-The module targets the desktop JVM. It depends on `ui-core` for the theme, dialogs and drag and drop, on
+The module targets the desktop JVM. It depends on `ui-core` for the theme, dialogs, input fields and drag and drop, on
 [Octavius for PostgreSQL](https://github.com/Octavius-Framework/octavius-postgresql) for `OctaviusClient`, which it gets
 through Koin, and for `QueryFragment`, and on Octavius I18n for translations.

@@ -3,6 +3,7 @@ package io.github.octaviusframework.form.control.number
 import io.github.octaviusframework.form.control.ControlAction
 import io.github.octaviusframework.form.control.ControlContext
 import io.github.octaviusframework.form.control.ControlDependency
+import org.octavius.ui.number.NumberParser
 import java.math.BigDecimal
 
 /**
@@ -25,9 +26,5 @@ class BigDecimalControl(
 
     override fun acceptsValue(value: Any) = value is BigDecimal
 
-    override fun parseValue(text: String): BigDecimal? {
-        // Both a dot and a comma work as the decimal separator
-        val cleanText = text.replace(",", ".")
-        return cleanText.toBigDecimalOrNull()
-    }
+    override fun parseValue(text: String) = NumberParser.bigDecimal(text)
 }

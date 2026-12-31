@@ -11,6 +11,7 @@ import org.octavius.report.ColumnWidth
 import org.octavius.report.column.ReportColumn
 import org.octavius.report.filter.Filter
 import org.octavius.report.filter.type.NumberFilter
+import org.octavius.ui.number.NumberParser
 import java.math.BigDecimal
 import kotlin.reflect.KClass
 
@@ -77,7 +78,7 @@ fun BigDecimalColumn(
 ) = NumberColumn(
     header = header,
     numberClass = BigDecimal::class,
-    valueParser = { it.replace(",", ".").toBigDecimalOrNull() },
+    valueParser = NumberParser::bigDecimal,
     width = width,
     sortable = sortable,
     filterable = filterable,
@@ -98,7 +99,7 @@ fun DoubleColumn(
 ) = NumberColumn(
     header = header,
     numberClass = Double::class,
-    valueParser = { it.replace(",", ".").toDoubleOrNull() },
+    valueParser = NumberParser::double,
     width = width,
     sortable = sortable,
     filterable = filterable,
@@ -119,7 +120,7 @@ fun IntegerColumn(
 ) = NumberColumn(
     header = header,
     numberClass = Int::class,
-    valueParser = { it.toIntOrNull() },
+    valueParser = NumberParser::integer,
     width = width,
     sortable = sortable,
     filterable = filterable,
@@ -140,7 +141,7 @@ fun LongColumn(
 ) = NumberColumn(
     header = header,
     numberClass = Long::class,
-    valueParser = { it.toLongOrNull() },
+    valueParser = NumberParser::long,
     width = width,
     sortable = sortable,
     filterable = filterable,

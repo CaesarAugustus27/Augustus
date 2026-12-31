@@ -33,7 +33,6 @@
     "duplicateInRow": "Duplicate value in row {row}",
     "fieldRequired": "This field is required",
     "invalidFormat": "Invalid format",
-    "invalidNumberFormat": "Invalid number format",
     "itemError": "Item {item}: {message}",
     "maxDecimalPlaces": "Maximum {places} decimal places",
     "maxInterval": "Interval must be shorter than {max}",

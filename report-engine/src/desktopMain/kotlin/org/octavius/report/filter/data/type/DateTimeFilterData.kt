@@ -24,7 +24,12 @@ data class DateTimeFilterData<T : Any>(
 ) : FilterData {
 
     override fun isActive(): Boolean {
-        return value != null || minValue != null || maxValue != null || nullHandling != NullHandling.Ignore
+        // Zakres i pojedyncza wartość mają osobne pola. Po zmianie operatora drugie zostaje w danych, ale nie filtruje.
+        val hasValue = when (filterType) {
+            DateTimeFilterDataType.Range -> minValue != null || maxValue != null
+            else -> value != null
+        }
+        return hasValue || nullHandling != NullHandling.Ignore
     }
 
     override fun serialize(): JsonObject {

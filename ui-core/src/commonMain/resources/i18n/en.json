@@ -45,6 +45,9 @@
     "minutes": "Minutes",
     "seconds": "Seconds"
   },
+  "number": {
+    "invalidFormat": "Invalid number format"
+  },
   "statistics": {
     "noItemsInList": "No items to display"
   },

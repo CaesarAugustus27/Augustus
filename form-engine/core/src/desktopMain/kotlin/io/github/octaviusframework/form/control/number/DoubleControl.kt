@@ -3,6 +3,7 @@ package io.github.octaviusframework.form.control.number
 import io.github.octaviusframework.form.control.ControlAction
 import io.github.octaviusframework.form.control.ControlContext
 import io.github.octaviusframework.form.control.ControlDependency
+import org.octavius.ui.number.NumberParser
 
 /**
  * A control for entering real (floating-point) numbers.
@@ -24,9 +25,5 @@ class DoubleControl(
 
     override fun acceptsValue(value: Any) = value is Double
 
-    override fun parseValue(text: String): Double? {
-        val cleanText = text.replace(",", ".")
-        val doubleValue = cleanText.toDoubleOrNull()
-        return if (doubleValue != null && doubleValue.isFinite()) doubleValue else null
-    }
+    override fun parseValue(text: String) = NumberParser.double(text)
 }

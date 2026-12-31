@@ -19,7 +19,10 @@
       "lessEqual": "Less than or equal",
       "greaterThan": "Greater than",
       "greaterEqual": "Greater than or equal",
-      "range": "Range"
+      "range": "Range",
+      "from": "From",
+      "to": "To",
+      "value": "Value"
     },
     "enum": {
       "excludeSelected": "Exclude selected",

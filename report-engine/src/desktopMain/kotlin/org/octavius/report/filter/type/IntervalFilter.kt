@@ -17,6 +17,7 @@ import org.octavius.report.filter.EnumDropdownMenu
 import org.octavius.report.filter.Filter
 import org.octavius.report.filter.FilterSpacer
 import org.octavius.report.filter.data.type.IntervalFilterData
+import org.octavius.report.localization.ReportTr
 import org.octavius.ui.datetime.IntervalPickerDialog
 import org.octavius.ui.datetime.PickerTextField
 import kotlin.time.Duration
@@ -65,6 +66,8 @@ class IntervalFilter : Filter<IntervalFilterData>() {
             ) {
                 // Picker dla minValue
                 PickerTextField(
+                    modifier = Modifier.weight(1f),
+                    label = ReportTr.Filter.Interval.from(),
                     value = formatDurationForDisplay(data.minValue),
                     onClick = { showMinValuePicker = true },
                     onClear = { onEvent.invoke(ReportEvent.FilterChanged(columnKey, data.copy(minValue = null))) },
@@ -72,6 +75,8 @@ class IntervalFilter : Filter<IntervalFilterData>() {
                 )
                 // Picker dla maxValue
                 PickerTextField(
+                    modifier = Modifier.weight(1f),
+                    label = ReportTr.Filter.Interval.to(),
                     value = formatDurationForDisplay(data.maxValue),
                     onClick = { showMaxValuePicker = true },
                     onClear = { onEvent.invoke(ReportEvent.FilterChanged(columnKey, data.copy(maxValue = null))) },
@@ -81,6 +86,8 @@ class IntervalFilter : Filter<IntervalFilterData>() {
         } else {
             // Picker dla pojedynczej wartości
             PickerTextField(
+                modifier = Modifier.fillMaxWidth(),
+                label = ReportTr.Filter.Interval.value(),
                 value = formatDurationForDisplay(data.value),
                 onClick = { showSingleValuePicker = true },
                 onClear = { onEvent.invoke(ReportEvent.FilterChanged(columnKey, data.copy(value = null))) },

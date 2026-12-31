@@ -485,8 +485,8 @@ form-engine/
     └── resources/i18n/            # en and pl translations
 ```
 
-Both modules target the desktop JVM. `core` depends on `ui-core` for the theme, dialogs and snackbars, and on Octavius
-I18n for translations. `database` depends on `core`, on
+Both modules target the desktop JVM. `core` depends on `ui-core` for the theme, dialogs, input fields and snackbars, and
+on Octavius I18n for translations. `database` depends on `core`, on
 [Octavius for PostgreSQL](https://github.com/Octavius-Framework/octavius-postgresql) for `OctaviusClient` and
 `TransactionPlan`, and on Koin, through which it gets the client.
 

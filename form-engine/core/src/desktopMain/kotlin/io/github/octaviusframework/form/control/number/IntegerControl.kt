@@ -3,6 +3,7 @@ package io.github.octaviusframework.form.control.number
 import io.github.octaviusframework.form.control.ControlAction
 import io.github.octaviusframework.form.control.ControlContext
 import io.github.octaviusframework.form.control.ControlDependency
+import org.octavius.ui.number.NumberParser
 
 /**
  * A control for entering integers.
@@ -24,7 +25,5 @@ class IntegerControl(
 
     override fun acceptsValue(value: Any) = value is Int
 
-    override fun parseValue(text: String): Int? {
-        return text.toIntOrNull()
-    }
+    override fun parseValue(text: String) = NumberParser.integer(text)
 }

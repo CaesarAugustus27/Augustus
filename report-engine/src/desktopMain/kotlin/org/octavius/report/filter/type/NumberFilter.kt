@@ -3,13 +3,7 @@ package org.octavius.report.filter.type
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kotlinx.serialization.json.JsonObject
@@ -25,6 +19,7 @@ import org.octavius.report.filter.FilterSpacer
 import org.octavius.report.filter.data.type.NumberFilterData
 import kotlin.reflect.KClass
 import org.octavius.report.localization.ReportTr
+import org.octavius.ui.number.NumberField
 
 class NumberFilter<T : Number>(
     private val numberClass: KClass<T>,
@@ -50,69 +45,52 @@ class NumberFilter<T : Number>(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                OutlinedTextField(
-                    value = data.minValue?.toString() ?: "",
-                    onValueChange = { input ->
-                        try {
-                            val value = if (input.isEmpty()) null else valueParser(input)
-                            onEvent.invoke(ReportEvent.FilterChanged(columnKey, data.copy(minValue = value)))
-                        } catch (e: NumberFormatException) {
-                            // Ignore invalid input
-                            onEvent.invoke(ReportEvent.FilterChanged(columnKey, data.copy(minValue = null)))
-                        }
-                    },
-                    label = { Text(ReportTr.Filter.Number.from()) },
-                    singleLine = true,
+                ValueField(
+                    value = data.minValue,
+                    onValueChange = { onEvent.invoke(ReportEvent.FilterChanged(columnKey, data.copy(minValue = it))) },
+                    label = ReportTr.Filter.Number.from(),
                     modifier = Modifier.weight(1f)
                 )
-
-                OutlinedTextField(
-                    value = data.maxValue?.toString() ?: "",
-                    onValueChange = { input ->
-                        try {
-                            val value = if (input.isEmpty()) null else valueParser(input)
-                            onEvent.invoke(ReportEvent.FilterChanged(columnKey, data.copy(maxValue = value)))
-                        } catch (e: NumberFormatException) {
-                            // Ignore invalid input
-                            onEvent.invoke(ReportEvent.FilterChanged(columnKey, data.copy(maxValue = null)))
-                        }
-                    },
-                    label = { Text(ReportTr.Filter.Number.to()) },
-                    singleLine = true,
+                ValueField(
+                    value = data.maxValue,
+                    onValueChange = { onEvent.invoke(ReportEvent.FilterChanged(columnKey, data.copy(maxValue = it))) },
+                    label = ReportTr.Filter.Number.to(),
                     modifier = Modifier.weight(1f)
                 )
             }
         } else {
-            OutlinedTextField(
-                value = data.minValue?.toString() ?: "",
-                onValueChange = { input ->
-                    try {
-                        val value = if (input.isEmpty()) null else valueParser(input)
-                        onEvent.invoke(ReportEvent.FilterChanged(columnKey, data.copy(minValue = value)))
-                    } catch (e: NumberFormatException) {
-                        // Ignore invalid input
-                        onEvent.invoke(ReportEvent.FilterChanged(columnKey, data.copy(minValue = null)))
-                    }
-                },
-                label = { Text(ReportTr.Filter.Number.value()) },
-                singleLine = true,
+            ValueField(
+                value = data.minValue,
+                onValueChange = { onEvent.invoke(ReportEvent.FilterChanged(columnKey, data.copy(minValue = it))) },
+                label = ReportTr.Filter.Number.value(),
                 modifier = Modifier.fillMaxWidth(),
-                trailingIcon = {
-                    if (data.minValue != null) {
-                        IconButton(onClick = {
-                            onEvent.invoke(
-                                ReportEvent.FilterChanged(
-                                    columnKey,
-                                    data.copy(minValue = null)
-                                )
-                            )
-                        }) {
-                            Icon(Icons.Default.Clear, ReportTr.Filter.General.clear())
-                        }
-                    }
-                }
+                clearable = true
             )
         }
+    }
+
+    @Composable
+    private fun ValueField(
+        value: T?,
+        onValueChange: (T?) -> Unit,
+        label: String,
+        modifier: Modifier,
+        clearable: Boolean = false
+    ) {
+        val text = remember { mutableStateOf<String?>(null) }
+        var formatError by remember { mutableStateOf<String?>(null) }
+
+        NumberField(
+            value = value,
+            text = text,
+            parse = valueParser,
+            onValueChange = onValueChange,
+            onFormatError = { formatError = it },
+            modifier = modifier,
+            label = label,
+            error = formatError,
+            clearable = clearable
+        )
     }
 
     override fun buildBaseQueryFragment(

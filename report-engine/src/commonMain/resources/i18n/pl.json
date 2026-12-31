@@ -19,7 +19,10 @@
       "lessEqual": "Mniej lub równo",
       "greaterThan": "Więcej niż",
       "greaterEqual": "Więcej lub równo",
-      "range": "Zakres"
+      "range": "Zakres",
+      "from": "Od",
+      "to": "Do",
+      "value": "Wartość"
     },
     "enum": {
       "excludeSelected": "Wyklucz zaznaczone",
