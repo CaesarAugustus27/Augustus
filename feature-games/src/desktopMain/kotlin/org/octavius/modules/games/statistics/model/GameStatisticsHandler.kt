@@ -147,7 +147,7 @@ class GameStatisticsHandler(val scope: CoroutineScope) {
             .toSql()
     }
 
-    /** Wyjątek idzie do `showUnhandledError` scope'u, a [data] zostaje `null`. */
+    /** Wyjątek idzie do `showError` scope'u, a [data] zostaje `null`. */
     fun loadData() {
         scope.launch {
             val query = buildGameStatisticsQuery()

@@ -95,7 +95,7 @@ class AsianMediaHomeHandler(
     """
     }
 
-    /** Wyjątek idzie do `showUnhandledError` scope'u, a [data] zostaje `null`. */
+    /** Wyjątek idzie do `showError` scope'u, a [data] zostaje `null`. */
     fun loadData() {
         scope.launch {
             val finalSelectClause = getSql()

@@ -18,7 +18,7 @@ internal val TRASH_COPY_STARTED_AT: Instant = Instant.parse("2026-11-06T11:27:24
 
 /**
  * Ładuje statystyki w [scope]. Stałe zapytanie bez danych od użytkownika może paść tylko przy niedostępnej bazie albo
- * błędzie w kodzie, więc wyjątek idzie do `showUnhandledError` scope'u, a [data] zostaje `null`.
+ * błędzie w kodzie, więc wyjątek idzie do `showError` scope'u, a [data] zostaje `null`.
  */
 class SpotifyStatisticsHandler(private val scope: CoroutineScope) {
     private val db: OctaviusClient get() = Database.client

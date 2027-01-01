@@ -14,19 +14,19 @@ import org.octavius.dialog.GlobalDialogManager
 private val logger = KotlinLogging.logger {}
 
 /**
- * Obsługuje wyjątek, którego nikt po drodze nie obsłużył: zapisuje go ze stack trace'em do logu
- * (konsola i plik) i pokazuje w globalnym dialogu błędu.
+ * Zapisuje wyjątek ze stack trace'em do logu (konsola i plik) i pokazuje go w globalnym dialogu błędu.
  *
- * To jedyne miejsce, do którego trafiają takie wyjątki, niezależnie od drogi: korutyna z
- * [rememberSupervisedCoroutineScope], akcja raportu, handler okna albo wątek w tle.
+ * Trafiają tu wszystkie wyjątki, których nikt nie obsłużył, niezależnie od drogi: korutyna z
+ * [rememberSupervisedCoroutineScope], akcja raportu, handler okna albo wątek w tle. Woła ją też kod, który
+ * wyjątek złapał, ale tylko po to, żeby po nim posprzątać.
  */
-fun showUnhandledError(error: Throwable) {
-    logger.error(error) { "Unhandled exception" }
+fun showError(error: Throwable) {
+    logger.error(error) { "Błąd pokazany w dialogu" }
     GlobalDialogManager.show(ErrorDialogConfig(error))
 }
 
 /**
- * [rememberCoroutineScope], w którym wyjątek z korutyny kończy się [showUnhandledError], a nie
+ * [rememberCoroutineScope], w którym wyjątek z korutyny kończy się [showError], a nie
  * zamknięciem okna.
  *
  * Zwykły scope z kompozycji nie nadaje się do odpalania kodu, który może rzucić. Jego job, job
@@ -43,7 +43,7 @@ fun rememberSupervisedCoroutineScope(): CoroutineScope {
     return remember(compositionScope) {
         val context = compositionScope.coroutineContext
         CoroutineScope(
-            context + SupervisorJob(context[Job]) + CoroutineExceptionHandler { _, error -> showUnhandledError(error) }
+            context + SupervisorJob(context[Job]) + CoroutineExceptionHandler { _, error -> showError(error) }
         )
     }
 }

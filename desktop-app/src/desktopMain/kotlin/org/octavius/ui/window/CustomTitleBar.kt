@@ -6,7 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.awt.ComposeWindow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import org.octavius.error.showUnhandledError
+import org.octavius.error.showError
 import java.awt.event.HierarchyEvent
 import java.util.concurrent.ConcurrentHashMap
 import javax.swing.SwingUtilities
@@ -192,7 +192,7 @@ class CustomTitleBar {
             try {
                 procedure.handle(hwnd, message, wParam, lParam)
             } catch (e: Throwable) {
-                showUnhandledError(e)
+                showError(e)
                 User32.callWindowProcedure(original(), hwnd, message, wParam, lParam)
             }
         }

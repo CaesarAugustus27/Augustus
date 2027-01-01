@@ -2,7 +2,7 @@ package org.octavius.report
 
 import androidx.compose.ui.graphics.vector.ImageVector
 import kotlinx.coroutines.CoroutineScope
-import org.octavius.error.showUnhandledError
+import org.octavius.error.showError
 
 /**
  * Definiuje pojedynczą akcję na zaznaczonych wierszach raportu.
@@ -25,7 +25,7 @@ data class ReportSelectionAction(
         try {
             context.action()
         } catch (e: Exception) {
-            showUnhandledError(e)
+            showError(e)
         }
     }
 }

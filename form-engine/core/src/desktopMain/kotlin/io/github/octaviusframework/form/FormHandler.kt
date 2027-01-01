@@ -4,7 +4,7 @@ import androidx.compose.runtime.State
 import kotlinx.coroutines.*
 import org.octavius.dialog.ErrorDialogConfig
 import org.octavius.dialog.GlobalDialogManager
-import org.octavius.error.showUnhandledError
+import org.octavius.error.showError
 import io.github.octaviusframework.form.control.Control
 import io.github.octaviusframework.form.control.ControlState
 import io.github.octaviusframework.form.localization.FormTr
@@ -88,7 +88,7 @@ class FormHandler(
      * Every failure ends in [FormLoadState.Failed]:
      * - `null` from `initData` is an expected failure (database) that the data manager has already shown;
      * - an exception is a bug in the form's code, e.g. [InitDataException] for data that does not fit the
-     *   schema, so it goes to the unhandled-error dialog and to the log.
+     *   schema, so it goes to the error dialog and to the log.
      */
     private fun loadData() {
         handlerScope.launch {
@@ -101,7 +101,7 @@ class FormHandler(
                     FormLoadState.Loaded
                 }
             } catch (e: Exception) {
-                showUnhandledError(e)
+                showError(e)
                 FormLoadState.Failed
             }
         }

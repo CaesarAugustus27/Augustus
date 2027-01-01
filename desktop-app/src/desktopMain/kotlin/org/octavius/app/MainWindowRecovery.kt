@@ -7,7 +7,7 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.window.DefaultWindowExceptionHandlerFactory
 import androidx.compose.ui.window.WindowExceptionHandler
 import androidx.compose.ui.window.WindowExceptionHandlerFactory
-import org.octavius.error.showUnhandledError
+import org.octavius.error.showError
 import org.octavius.navigation.AppRouter
 import java.awt.Window
 import javax.swing.SwingUtilities
@@ -68,7 +68,7 @@ internal class MainWindowRecovery {
             AppRouter.goBack()
         }
 
-        showUnhandledError(error)
+        showError(error)
         builtAt = TimeSource.Monotonic.markNow()
         generation = windowGeneration + 1
     }

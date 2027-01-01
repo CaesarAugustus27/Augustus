@@ -22,7 +22,7 @@ import org.octavius.app.settings.AppSettingsManager
 import org.octavius.contract.FeatureModule
 import org.octavius.contract.ScreenFactory
 import org.octavius.database.Database
-import org.octavius.error.showUnhandledError
+import org.octavius.error.showError
 import org.octavius.navigation.AppRouter
 import org.octavius.navigation.NavigationEvent
 import org.octavius.navigation.NavigationEventBus
@@ -44,7 +44,7 @@ private enum class AppState {
 fun main() {
     // Wyjątek, który przeleciał przez wszystko (np. korutyna na OctaviusDispatchers.Virtual bez własnego handlera),
     // trafia do logu i dialogu, a nie tylko na konsolę.
-    Thread.setDefaultUncaughtExceptionHandler { _, error -> showUnhandledError(error) }
+    Thread.setDefaultUncaughtExceptionHandler { _, error -> showError(error) }
 
     AppSettingsManager.applySettings()
 

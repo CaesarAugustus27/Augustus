@@ -1,7 +1,7 @@
 package org.octavius.report
 
 import androidx.compose.ui.graphics.vector.ImageVector
-import org.octavius.error.showUnhandledError
+import org.octavius.error.showError
 
 /**
  * Definiuje pojedynczą akcję, która może być wykonana z głównego menu "Dodaj" na ekranie raportu.
@@ -22,7 +22,7 @@ data class ReportMainAction(
         try {
             action()
         } catch (e: Exception) {
-            showUnhandledError(e)
+            showError(e)
         }
     }
 }

@@ -339,7 +339,7 @@ class FormHandlerTest {
 
     @Test
     fun `null from initData fails the load without a second dialog`() {
-        // null is a failure the data manager has already shown - the engine adds no unhandled-error dialog.
+        // null is a failure the data manager has already shown - the engine adds no error dialog.
         val (loadState, dialog) = loadWithDialog {
             handler(controls = mapOf("name" to StringControl(null)), initData = null) { true }
         }

@@ -2,7 +2,7 @@ package org.octavius.report
 
 import androidx.compose.ui.graphics.vector.ImageVector
 import kotlinx.coroutines.CoroutineScope
-import org.octavius.error.showUnhandledError
+import org.octavius.error.showError
 import org.octavius.report.component.ReportState
 
 /**
@@ -24,7 +24,7 @@ data class ReportRowAction(
         try {
             context.action()
         } catch (e: Exception) {
-            showUnhandledError(e)
+            showError(e)
         }
     }
 }
