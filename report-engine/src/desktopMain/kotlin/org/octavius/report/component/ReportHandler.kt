@@ -5,13 +5,14 @@ import io.github.octaviusframework.driver.concurrent.OctaviusDispatchers
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import org.octavius.dialog.ErrorDialogConfig
-import org.octavius.dialog.GlobalDialogManager
-import org.octavius.report.ReportDataResult
+import org.octavius.error.showError
 import org.octavius.report.ReportEvent
+import org.octavius.report.configuration.FilterConfig
 import org.octavius.report.configuration.ReportConfiguration
 import org.octavius.report.configuration.ReportConfigurationManager
+import org.octavius.report.configuration.SortConfiguration
 import org.octavius.report.configuration.SortDirection
+import org.octavius.report.configuration.WidthConfiguration
 
 val LocalReportHandler = compositionLocalOf<ReportHandler> { error("No ReportHandler provided") }
 
@@ -51,12 +52,6 @@ class ReportHandler(
     val state = _state.asStateFlow()
 
     private val dataManager = ReportDataManager(reportStructure)
-    private val configManager = ReportConfigurationManager()
-
-    init {
-        // Załadowanie domyślnej konfiguracji
-        loadDefaultConfiguration()
-    }
 
     //------------------------------------------Event Handling----------------------------------------------------------
 
@@ -82,7 +77,7 @@ class ReportHandler(
         
         // Sprawdź czy event wymaga przeładowania danych
         if (event.triggersDataReload()) {
-            fetchData(newState)
+            fetchData()
         }
     }
 
@@ -97,8 +92,7 @@ class ReportHandler(
                 currentState.copy(filters = newFilters, pagination = currentState.pagination.resetPage())
             }
             is ReportEvent.ClearFilter -> {
-                val defaultState = reportStructure.getColumn(event.columnKey).filter!!.defaultState()
-                val newFilters = currentState.filters + (event.columnKey to defaultState)
+                val newFilters = currentState.filters - event.columnKey
                 currentState.copy(filters = newFilters, pagination = currentState.pagination.resetPage())
             }
             is ReportEvent.PageChanged -> currentState.copy(
@@ -121,42 +115,38 @@ class ReportHandler(
         }
     }
 
-    private fun fetchData(state: ReportState) {
+    private fun fetchData() {
         dataFetchJob?.cancel()
         dataFetchJob = handlerScope.launch {
+            _state.value = _state.value.copy(isLoading = true)
 
-            _state.value = _state.value.copy(isLoading = true, error = null)
-
-            // Błąd bazy wraca jako ReportDataResult.Failure, nie wyjątkiem.
-            val result = dataManager.fetchData(state)
+            val page = try {
+                loadDefaultConfiguration()
+                dataManager.fetchData(_state.value)
+            } catch (e: Exception) {
+                // Porażka zapytania, na które nikt już nie czeka, przepada razem z nim.
+                ensureActive()
+                showError(e)
+                _state.value = _state.value.copy(isLoading = false, isLayoutLoaded = true)
+                return@launch
+            }
 
             // Zapytanie blokuje, więc anulowanie go nie przerywa. Job anulowany w trakcie, bo przyszło nowsze
             // zapytanie, kończy się tutaj i nie nadpisuje jego wyniku.
             ensureActive()
 
-            when (result) {
-                is ReportDataResult.Success -> {
-                    // Sukces! Mamy dane i nową paginację. Zaznaczone wiersze, które przyszły ponownie, biorą nowe dane.
-                    val current = _state.value
-                    val selectedRows = if (current.selectedRows.isEmpty()) current.selectedRows else {
-                        val fresh = result.data.associateBy { it.getValue(reportStructure.rowKey) }
-                        current.selectedRows.mapValues { (key, row) -> fresh[key] ?: row }
-                    }
-                    _state.value = current.copy(
-                        isLoading = false,
-                        data = result.data,
-                        pagination = result.paginationState,
-                        selectedRows = selectedRows
-                    )
-                }
-                is ReportDataResult.Failure -> {
-                    GlobalDialogManager.show(ErrorDialogConfig(result.error))
-                    _state.value = _state.value.copy(
-                        isLoading = false,
-                        error = "Błąd pobierania danych z bazy."
-                    )
-                }
+            // Zaznaczone wiersze, które przyszły ponownie, biorą nowe dane.
+            val current = _state.value
+            val selectedRows = if (current.selectedRows.isEmpty()) current.selectedRows else {
+                val fresh = page.data.associateBy { it.getValue(reportStructure.rowKey) }
+                current.selectedRows.mapValues { (key, row) -> fresh[key] ?: row }
             }
+            _state.value = current.copy(
+                isLoading = false,
+                data = page.data,
+                pagination = page.pagination,
+                selectedRows = selectedRows
+            )
         }
     }
 
@@ -168,7 +158,7 @@ class ReportHandler(
         val allColumnKeys = reportStructure.getAllColumns().keys
 
         // Odpada też filtr z operatorem, którego kolumna nie ma, bo zmieniła typ.
-        val newFilters = state.filters + configuration.filters
+        val newFilters = configuration.filters
             .filter { (columnName, filterState) ->
                 columnName in allColumnKeys &&
                     filterState.operator in reportStructure.getColumn(columnName).filter?.operators.orEmpty()
@@ -196,11 +186,32 @@ class ReportHandler(
         )
     }
 
-    private fun loadDefaultConfiguration() {
-        val defaultConfig = configManager.loadDefaultConfiguration(reportStructure.reportName)
-        if (defaultConfig != null) {
-            _state.value = applyConfiguration(_state.value, defaultConfig)
+    /** Bieżący układ pod podaną nazwą. Z filtrów trafiają do niego tylko te, które coś zawężają. */
+    fun currentConfiguration(name: String, description: String?, isDefault: Boolean): ReportConfiguration {
+        val state = _state.value
+        val activeFilters = state.filters.filter { (columnKey, filterState) ->
+            reportStructure.getColumn(columnKey).filter?.query(columnKey, filterState) != null
         }
+        return ReportConfiguration(
+            name = name,
+            reportName = reportStructure.reportName,
+            description = description,
+            isDefault = isDefault,
+            visibleColumns = state.visibleColumns.toList(),
+            columnOrder = state.columnKeysOrder,
+            columnWidths = state.columnWeights.map { (columnKey, weight) -> WidthConfiguration(columnKey, weight) },
+            sortOrder = state.sortOrder.map { (columnKey, direction) -> SortConfiguration(columnKey, direction) },
+            pageSize = state.pagination.pageSize,
+            filters = activeFilters.map { (columnKey, filterState) -> FilterConfig(columnKey, filterState) }
+        )
+    }
+
+    /** Domyślny układ wczytuje się raz, przed pierwszym zapytaniem. Powrót na ekran go nie przywraca. */
+    private suspend fun loadDefaultConfiguration() {
+        if (_state.value.isLayoutLoaded) return
+        val configuration = ReportConfigurationManager.loadDefaultConfiguration(reportStructure.reportName)
+        val state = _state.value
+        _state.value = (configuration?.let { applyConfiguration(state, it) } ?: state).copy(isLayoutLoaded = true)
     }
 
     //-------------------------------------Sorting and visibility handling----------------------------------------------

@@ -21,10 +21,12 @@ import org.octavius.report.filter.FilterState
 import org.octavius.report.localization.ReportTr
 
 class BooleanFilter(
-    isList: Boolean,
     private val trueText: String,
-    private val falseText: String
+    private val falseText: String,
+    isList: Boolean = false
 ) : Filter(operators = listOf(FilterOperator.Equals), perElement = isList) {
+
+    override fun asList(): Filter = BooleanFilter(trueText, falseText, isList = true)
 
     private fun selected(state: FilterState): Boolean? = state.values.firstOrNull()?.toBooleanStrictOrNull()
 

@@ -15,24 +15,25 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import kotlinx.coroutines.launch
+import org.octavius.error.rememberSupervisedCoroutineScope
 import org.octavius.localization.Tr
 import org.octavius.report.ReportEvent
-import org.octavius.report.component.ReportState
+import org.octavius.report.component.ReportHandler
 import org.octavius.report.localization.ReportTr
 
 @Composable
 fun ReportConfigurationDialog(
-    onEvent: (ReportEvent) -> Unit,
-    reportName: String,
-    reportState: ReportState,
+    reportHandler: ReportHandler,
     onDismiss: () -> Unit
 ) {
+    val reportName = reportHandler.reportStructure.reportName
     var showSaveDialog by remember { mutableStateOf(false) }
     var configurations by remember { mutableStateOf(emptyList<ReportConfiguration>()) }
-    val configManager = remember { ReportConfigurationManager() }
+    val scope = rememberSupervisedCoroutineScope()
 
     LaunchedEffect(reportName) {
-        configurations = configManager.listConfigurations(reportName)
+        scope.launch { configurations = ReportConfigurationManager.listConfigurations(reportName) }
     }
 
     Dialog(
@@ -66,11 +67,12 @@ fun ReportConfigurationDialog(
                             ConfigurationItem(
                                 configuration = config,
                                 onLoad = {
-                                    onEvent(ReportEvent.ApplyConfiguration(config))
+                                    reportHandler.onEvent(ReportEvent.ApplyConfiguration(config))
                                     onDismiss()
                                 },
                                 onDelete = {
-                                    if(configManager.deleteConfiguration(config.name, reportName)) {
+                                    scope.launch {
+                                        ReportConfigurationManager.deleteConfiguration(config.name, reportName)
                                         configurations = configurations.filter { it.id != config.id }
                                     }
                                 }
@@ -88,14 +90,15 @@ fun ReportConfigurationDialog(
 
     if (showSaveDialog) {
         SaveConfigurationDialog(
-            reportName = reportName,
-            reportState = reportState,
-            configManager = configManager,
             existingConfigurations = configurations,
             onDismiss = { showSaveDialog = false },
-            onSaved = {
-                showSaveDialog = false
-                configurations = configManager.listConfigurations(reportName)
+            onSave = { name, description, isDefault ->
+                val configuration = reportHandler.currentConfiguration(name, description, isDefault)
+                scope.launch {
+                    ReportConfigurationManager.saveConfiguration(configuration)
+                    showSaveDialog = false
+                    configurations = ReportConfigurationManager.listConfigurations(reportName)
+                }
             }
         )
     }
@@ -131,18 +134,14 @@ fun ConfigurationItem(
 }
 
 private class SaveConfigurationDialogStateHolder(
-    private val reportName: String,
-    private val reportState: ReportState,
-    private val configManager: ReportConfigurationManager,
     private val existingConfigurations: List<ReportConfiguration>,
-    private val onSaved: () -> Unit
+    private val onSave: (name: String, description: String?, isDefault: Boolean) -> Unit
 ) {
     // === Stan UI ===
     var name by mutableStateOf("")
     var description by mutableStateOf("")
     var isDefault by mutableStateOf(false)
     var nameError by mutableStateOf<String?>(null)
-    var generalError by mutableStateOf<String?>(null)
 
     val isOverwriting by derivedStateOf {
         existingConfigurations.any { it.name.equals(name.trim(), ignoreCase = true) }
@@ -152,7 +151,6 @@ private class SaveConfigurationDialogStateHolder(
     fun onNameChange(newName: String) {
         name = newName
         nameError = null
-        generalError = null
     }
 
     fun onSaveClick() {
@@ -161,42 +159,21 @@ private class SaveConfigurationDialogStateHolder(
             return
         }
 
-        val newConfiguration = buildConfiguration()
-
-        if (configManager.saveConfiguration(newConfiguration)) {
-            onSaved()
-        } else {
-            generalError = ReportTr.Report.Configuration.errorSaving()
-        }
-    }
-
-    private fun buildConfiguration(): ReportConfiguration {
-        return ReportConfiguration(
-            name = name.trim(),
-            reportName = reportName,
-            description = description.trim().takeIf { it.isNotEmpty() },
-            isDefault = isDefault,
-            visibleColumns = reportState.visibleColumns.toList(),
-            columnOrder = reportState.columnKeysOrder,
-            columnWidths = reportState.columnWeights.map { (col, weight) -> WidthConfiguration(col, weight) },
-            sortOrder = reportState.sortOrder.map { (col, dir) -> SortConfiguration(col, dir) },
-            pageSize = reportState.pagination.pageSize,
-            filters = reportState.filters.map { (col, state) -> FilterConfig(col, state) }
-        )
+        onSave(name.trim(), description.trim().takeIf { it.isNotEmpty() }, isDefault)
     }
 }
 
 @Composable
 fun SaveConfigurationDialog(
-    reportName: String,
-    reportState: ReportState,
-    configManager: ReportConfigurationManager,
     existingConfigurations: List<ReportConfiguration>,
     onDismiss: () -> Unit,
-    onSaved: () -> Unit
+    onSave: (name: String, description: String?, isDefault: Boolean) -> Unit
 ) {
-    val state = remember(reportName, reportState, configManager, existingConfigurations, onSaved) {
-        SaveConfigurationDialogStateHolder(reportName, reportState, configManager, existingConfigurations, onSaved)
+    val currentOnSave by rememberUpdatedState(onSave)
+    val state = remember(existingConfigurations) {
+        SaveConfigurationDialogStateHolder(existingConfigurations) { name, description, isDefault ->
+            currentOnSave(name, description, isDefault)
+        }
     }
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
@@ -227,10 +204,6 @@ fun SaveConfigurationDialog(
                     Text(ReportTr.Report.Configuration.setAsDefault())
                 }
 
-                // === Błędy i przyciski ===
-                if (state.generalError != null) {
-                    Text(text = state.generalError!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
-                }
                 Spacer(modifier = Modifier.height(16.dp))
 
                 DialogActions(

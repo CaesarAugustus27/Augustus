@@ -23,27 +23,15 @@ import org.octavius.report.localization.ReportTr
  * 
  * @param header Nagłówek kolumny wyświetlany w tabeli
  * @param width Szerokość kolumny (stała lub elastyczna)
- * @param filterable Czy kolumna może być filtrowana
  * @param sortable Czy kolumna może być sortowana
+ * @param filter Filtr kolumny albo `null`, gdy się jej nie filtruje
  */
 abstract class ReportColumn(
     val header: String,
     val width: ColumnWidth,
-    val filterable: Boolean,
-    val sortable: Boolean
+    val sortable: Boolean,
+    val filter: Filter?
 ) {
-
-    /** Filtr kolumny albo `null`, gdy nie jest [filterable]. */
-    val filter: Filter? by lazy {
-        if (filterable) createFilter(isList = false) else null
-    }
-
-    /**
-     * Tworzy filtr dla typu danych tej kolumny.
-     *
-     * @param isList Czy filtr ma działać na tablicy wartości tego typu.
-     */
-    abstract fun createFilter(isList: Boolean): Filter
 
     /**
      * Renderuje nagłówek kolumny z obsługą menu filtrowania.
@@ -61,8 +49,7 @@ abstract class ReportColumn(
         reportState: ReportState,
         modifier: Modifier
     ) {
-        val filter = filter
-        val filterState = reportState.filters[columnKey]
+        val filterState = filter?.let { reportState.filters[columnKey] ?: it.defaultState() }
         val isFiltered = filter != null && filterState != null && filter.query(columnKey, filterState) != null
 
         var showColumnMenu by remember { mutableStateOf(false) }

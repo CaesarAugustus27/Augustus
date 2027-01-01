@@ -13,7 +13,7 @@ import org.octavius.report.filter.FilterState
  * przepływu danych (unidirectional data flow). Każda zmiana tworzy nowy obiekt stanu.
  *
  * Składa się z następujących sekcji:
- * - **Dane i stan**: Dane tabeli, ładowanie, błędy
+ * - **Dane i stan**: Dane tabeli, ładowanie
  * - **Paginacja**: Aktualna strona, rozmiar strony, całkowita liczba elementów
  * - **Kolumny**: Kolejność, widoczność i szerokości kolumn
  * - **Filtrowanie**: Stany wszystkich filtrów kolumn i wyszukiwania globalnego
@@ -23,7 +23,8 @@ import org.octavius.report.filter.FilterState
 data class ReportState(
     val data: List<Map<String, Any?>> = emptyList(),
     val isLoading: Boolean = false,
-    val error: String? = null,
+    // Czy domyślny układ jest już wczytany. Wcześniej tabela nie wie, które kolumny pokazać.
+    val isLayoutLoaded: Boolean = false,
     //-----------------------------------------------------Stronicowanie------------------------------------------------
     val pagination: ReportPaginationState = ReportPaginationState(),
     //------------------------------------------------Widoczne kolumny--------------------------------------------------
@@ -38,7 +39,7 @@ data class ReportState(
     //----------------------------------------------Zmiany domyślnego SQLa----------------------------------------------
     // Kolejność sortowania
     val sortOrder: List<Pair<String, SortDirection>> = emptyList(),
-    // Stany filtrów pod kluczami kolumn
+    // Filtry, których użytkownik dotknął, pod kluczami kolumn. Pozostałe kolumny mają filtr domyślny, czyli pusty.
     val filters: Map<String, FilterState> = emptyMap(),
     // Wyszukiwanie ogólne - w pasku na górze
     val searchQuery: String = "",
@@ -60,8 +61,7 @@ data class ReportState(
                 isLoading = true,
                 columnKeysOrder = allColumns.keys.toList(),
                 visibleColumns = allColumns.keys.toSet(),
-                originalVisibleColumns = allColumns.keys.toSet(),
-                filters = allColumns.filterValues { it.filterable }.mapValues { it.value.filter!!.defaultState() }
+                originalVisibleColumns = allColumns.keys.toSet()
             )
         }
     }

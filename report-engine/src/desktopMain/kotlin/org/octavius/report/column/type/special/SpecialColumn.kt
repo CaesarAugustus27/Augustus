@@ -7,7 +7,6 @@ import org.octavius.report.ColumnWidth
 import org.octavius.report.ReportEvent
 import org.octavius.report.column.ReportColumn
 import org.octavius.report.component.ReportState
-import org.octavius.report.filter.Filter
 
 /**
  * Klasa bazowa dla specjalnych kolumn w systemie raportowania.
@@ -24,16 +23,9 @@ import org.octavius.report.filter.Filter
 abstract class SpecialColumn(width: Dp) : ReportColumn(
     "",
     width = ColumnWidth.Fixed(width),
-    filterable = false,
-    sortable = false
+    sortable = false,
+    filter = null
 ) {
-    /**
-     * Specjalne kolumny nie obsługują filtrowania.
-     * Ta metoda rzuca wyjątek jeśli zostanie wywołana.
-     */
-    final override fun createFilter(isList: Boolean): Filter =
-        throw NotImplementedError("SpecialColumn does not support filtering.")
-
     /**
      * Ta metoda jest nadpisywana jako final aby zapewnić, że nikt jej nie wywoła dla SpecialColumn.
      * Zawsze powinna być używana wersja z pełnym kontekstem (ReportState i onEvent).

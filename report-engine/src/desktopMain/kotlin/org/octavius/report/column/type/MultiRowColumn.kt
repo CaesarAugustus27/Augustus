@@ -12,7 +12,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import org.octavius.report.CellRendererUtils
 import org.octavius.report.column.ReportColumn
-import org.octavius.report.filter.Filter
 import kotlin.math.min
 
 /**
@@ -29,12 +28,9 @@ class MultiRowColumn(
 ) : ReportColumn(
     wrappedColumn.header,
     wrappedColumn.width,
-    wrappedColumn.filterable,
-    wrappedColumn.sortable
+    wrappedColumn.sortable,
+    filter = wrappedColumn.filter?.asList()
 ) {
-
-
-    override fun createFilter(isList: Boolean): Filter = wrappedColumn.createFilter(isList = true)
 
     @Composable
     override fun RenderCell(item: Any?, modifier: Modifier) {

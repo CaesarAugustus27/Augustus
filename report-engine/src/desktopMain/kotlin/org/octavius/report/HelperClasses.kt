@@ -1,7 +1,6 @@
 package org.octavius.report
 
 import androidx.compose.ui.unit.Dp
-import io.github.octaviusframework.driver.exception.OctaviusException
 
 
 data class ReportPaginationState(
@@ -32,13 +31,8 @@ sealed class ColumnWidth {
     data class Flexible(val weight: Float) : ColumnWidth()
 }
 
-sealed class ReportDataResult {
-    /** Sukces - zawiera dane i stan paginacji */
-    data class Success(
-        val data: List<Map<String, Any?>>,
-        val paginationState: ReportPaginationState
-    ) : ReportDataResult()
-
-    /** Porażka - zawiera błąd */
-    data class Failure(val error: OctaviusException) : ReportDataResult()
-}
+/** Wiersze jednej strony i stan paginacji po policzeniu wszystkich. */
+data class ReportPage(
+    val data: List<Map<String, Any?>>,
+    val pagination: ReportPaginationState
+)

@@ -93,7 +93,6 @@
       },
       "defaultConfig": "Domyślna",
       "description": "Opis (opcjonalny)",
-      "errorSaving": "Błąd podczas zapisywania konfiguracji",
       "management": "Zarządzanie konfiguracjami",
       "name": "Nazwa konfiguracji",
       "nameRequired": "Nazwa jest wymagana",

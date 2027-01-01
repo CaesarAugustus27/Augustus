@@ -250,20 +250,23 @@ differently overrides `getRowKey()`.
 
 ## Saved layouts
 
-A layout stores visible columns, column order, changed column widths, sort order, page size and the state of every
-filter. The configuration dialog in the search bar manages layouts. The layout marked as default is applied when the
+A layout stores visible columns, column order, changed column widths, sort order, page size and the filters that narrow
+the report. The configuration dialog in the search bar manages layouts. The layout marked as default is applied when the
 report opens, so a report can start with filters already set.
 
 `ReportConfigurationManager` keeps them in `public.report_configurations`, keyed by layout name and report name:
 
 ```kotlin
-val manager = ReportConfigurationManager()
+val layout = reportHandler.currentConfiguration("Wide layout", description = null, isDefault = false)
 
-manager.saveConfiguration(configuration)        // insert or update on (name, report_name)
-manager.listConfigurations("books_books")       // default first, then by name
-manager.loadDefaultConfiguration("books_books")
-manager.deleteConfiguration("Wide layout", "books_books")
+ReportConfigurationManager.saveConfiguration(layout)               // insert or update on (name, report_name)
+ReportConfigurationManager.listConfigurations("books_books")       // default first, then by name
+ReportConfigurationManager.loadDefaultConfiguration("books_books")
+ReportConfigurationManager.deleteConfiguration("Wide layout", "books_books")
 ```
+
+The functions suspend and run off the UI thread. A report has one default layout, so saving another default one takes
+the mark from the previous.
 
 Applying a layout drops the filters, sorting, width and visibility of columns the report no longer has, and a filter
 whose operator its column no longer offers. Columns added since the layout was saved end up last and hidden. The action
@@ -298,8 +301,8 @@ UI ──ReportEvent──▶ ReportHandler ──reduce──▶ ReportState �
 | `ColumnWeightsChanged`, `SelectionChanged`           | no           |
 
 A new fetch cancels the previous one, whose result is then dropped. `ReportDataManager` first runs `COUNT(*)` on the
-filtered subquery and skips the main query when the count is zero. A database failure comes back as
-`ReportDataResult.Failure` and shows up in the global dialog.
+filtered subquery and skips the main query when the count is zero. A database failure ends in the
+global error dialog and the log, and the report keeps the data it had.
 
 ## Source layout
 

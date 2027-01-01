@@ -98,7 +98,7 @@ class ReportStructure(
 
     private fun buildDefaultQuickSearchFilter(searchQuery: String): QueryFragment {
         return getAllColumns()
-            .filter { (_, column) -> column.filterable }
+            .filter { (_, column) -> column.filter != null }
             .map { (columnKey, _) ->
                 "$columnKey::text ILIKE @searchQuery" withParam ("searchQuery" to "%$searchQuery%")
             }.join(" OR ")

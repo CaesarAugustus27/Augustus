@@ -2,11 +2,14 @@ package org.octavius.report.filter.type
 
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import org.octavius.report.filter.Filter
 import org.octavius.ui.datetime.IntervalPickerDialog
 import org.octavius.ui.datetime.PickerTextField
 import kotlin.time.Duration
 
-class IntervalFilter(isList: Boolean) : ComparisonFilter<Duration>(isList) {
+class IntervalFilter(isList: Boolean = false) : ComparisonFilter<Duration>(isList) {
+
+    override fun asList(): Filter = IntervalFilter(isList = true)
 
     override fun parse(text: String): Duration? = Duration.parseOrNull(text)
 

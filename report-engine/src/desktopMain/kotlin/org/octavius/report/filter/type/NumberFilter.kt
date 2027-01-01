@@ -2,12 +2,15 @@ package org.octavius.report.filter.type
 
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import org.octavius.report.filter.Filter
 import org.octavius.ui.number.NumberField
 
 class NumberFilter<T : Number>(
-    isList: Boolean,
-    private val valueParser: (String) -> T?
+    private val valueParser: (String) -> T?,
+    isList: Boolean = false
 ) : ComparisonFilter<T>(isList) {
+
+    override fun asList(): Filter = NumberFilter(valueParser, isList = true)
 
     override fun parse(text: String): T? = valueParser(text)
 

@@ -1,94 +1,63 @@
 package org.octavius.report.configuration
 
-import io.github.octaviusframework.client.DataResult
 import io.github.octaviusframework.client.OctaviusClient
-import io.github.octaviusframework.client.dbResult
+import io.github.octaviusframework.driver.concurrent.OctaviusDispatchers
 import io.github.octaviusframework.driver.util.reflection.toDataMap
+import kotlinx.coroutines.withContext
 import org.octavius.database.Database
-import org.octavius.dialog.ErrorDialogConfig
-import org.octavius.dialog.GlobalDialogManager
 
-class ReportConfigurationManager {
+/**
+ * Zapisane układy raportów z tabeli `public.report_configurations`. Układ rozpoznaje się po nazwie w obrębie raportu.
+ */
+object ReportConfigurationManager {
+    private val db: OctaviusClient get() = Database.client
 
-    val db: OctaviusClient get() = Database.client
-    fun saveConfiguration(configuration: ReportConfiguration): Boolean {
+    /** Zapisuje układ albo nadpisuje ten o tej samej nazwie. Nowy domyślny zastępuje poprzedni domyślny. */
+    suspend fun saveConfiguration(configuration: ReportConfiguration) {
         val flatValueMap = configuration.toDataMap("id")
-        val result = dbResult {
-            db.insertInto("report_configurations").values(flatValueMap).onConflict {
-                onColumns("name", "report_name")
-                doUpdate(
-                    "description" to "EXCLUDED.description",
-                    "sort_order" to "EXCLUDED.sort_order",
-                    "visible_columns" to "EXCLUDED.visible_columns",
-                    "column_order" to "EXCLUDED.column_order",
-                    "column_widths" to "EXCLUDED.column_widths",
-                    "page_size" to "EXCLUDED.page_size",
-                    "is_default" to "EXCLUDED.is_default",
-                    "filters" to "EXCLUDED.filters"
-                )
-            }.executeUpdate(flatValueMap)
-        }
-
-        return when (result) {
-            is DataResult.Failure -> {
-                GlobalDialogManager.show(ErrorDialogConfig(result.error))
-                false
+        withContext(OctaviusDispatchers.Virtual) {
+            db.transaction {
+                if (configuration.isDefault) {
+                    update("report_configurations").setExpression("is_default", "false")
+                        .where("report_name = @report_name AND is_default")
+                        .executeUpdate("report_name" to configuration.reportName)
+                }
+                insertInto("report_configurations").values(flatValueMap).onConflict {
+                    onColumns("name", "report_name")
+                    doUpdate(
+                        "description" to "EXCLUDED.description",
+                        "sort_order" to "EXCLUDED.sort_order",
+                        "visible_columns" to "EXCLUDED.visible_columns",
+                        "column_order" to "EXCLUDED.column_order",
+                        "column_widths" to "EXCLUDED.column_widths",
+                        "page_size" to "EXCLUDED.page_size",
+                        "is_default" to "EXCLUDED.is_default",
+                        "filters" to "EXCLUDED.filters"
+                    )
+                }.executeUpdate(flatValueMap)
             }
-
-            is DataResult.Success<Long> -> true
         }
     }
 
-    fun loadDefaultConfiguration(reportName: String): ReportConfiguration? {
-        val result: DataResult<ReportConfiguration?> = dbResult {
+    suspend fun loadDefaultConfiguration(reportName: String): ReportConfiguration? =
+        withContext(OctaviusDispatchers.Virtual) {
             db.select("*").from("public.report_configurations")
                 .where("report_name = @report_name AND is_default = true")
                 .fetchObject("report_name" to reportName)
         }
 
-        return when (result) {
-            is DataResult.Failure -> {
-                GlobalDialogManager.show(ErrorDialogConfig(result.error))
-                null
-            }
-
-            is DataResult.Success<ReportConfiguration?> -> result.value
-        }
-    }
-
-    fun listConfigurations(reportName: String): List<ReportConfiguration> {
-        val result: DataResult<List<ReportConfiguration>> = dbResult {
+    /** Układy raportu, domyślny pierwszy, reszta po nazwie. */
+    suspend fun listConfigurations(reportName: String): List<ReportConfiguration> =
+        withContext(OctaviusDispatchers.Virtual) {
             db.select("*").from("public.report_configurations")
                 .where("report_name = @report_name").orderBy("is_default DESC, name ASC")
                 .fetchObjects("report_name" to reportName)
         }
 
-        return when (result) {
-            is DataResult.Failure -> {
-                GlobalDialogManager.show(ErrorDialogConfig(result.error))
-                emptyList()
-            }
-
-            is DataResult.Success<List<ReportConfiguration>> -> result.value
-        }
-    }
-
-    fun deleteConfiguration(name: String, reportName: String): Boolean {
-
-        val result = dbResult {
+    suspend fun deleteConfiguration(name: String, reportName: String) {
+        withContext(OctaviusDispatchers.Virtual) {
             db.deleteFrom("report_configurations").where("name = @name AND report_name = @report_name")
                 .executeUpdate("name" to name, "report_name" to reportName)
-        }
-
-        return when (result) {
-            is DataResult.Failure -> {
-                GlobalDialogManager.show(ErrorDialogConfig(result.error))
-                false
-            }
-
-            is DataResult.Success -> {
-                result.value > 0
-            }
         }
     }
 }

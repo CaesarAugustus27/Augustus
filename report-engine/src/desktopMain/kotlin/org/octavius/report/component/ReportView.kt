@@ -92,7 +92,9 @@ fun ReportView(reportHandler: ReportHandler) {
                     },
                     onConfigurationClick = { uiState.configurationDialogVisible.value = true }
                 )
-                ReportTable(state, uiState.lazyListState)
+                if (state.isLayoutLoaded) {
+                    ReportTable(state, uiState.lazyListState)
+                }
             }
         }
     }
@@ -100,9 +102,7 @@ fun ReportView(reportHandler: ReportHandler) {
     // Dialog konfiguracji
     if (uiState.configurationDialogVisible.value) {
         ReportConfigurationDialog(
-            onEvent = reportHandler::onEvent,
-            reportName = reportHandler.reportStructure.reportName,
-            reportState = reportHandler.state.value,
+            reportHandler = reportHandler,
             onDismiss = { uiState.configurationDialogVisible.value = false },
         )
     }

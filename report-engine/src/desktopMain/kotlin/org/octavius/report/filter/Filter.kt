@@ -18,6 +18,9 @@ import org.octavius.report.localization.ReportTr
  */
 abstract class Filter(val operators: List<FilterOperator>, val perElement: Boolean) {
 
+    /** Filtr tablicy takich wartości. */
+    abstract fun asList(): Filter
+
     /**
      * Warunek bez obsługi `NULL`.
      *

@@ -12,7 +12,6 @@ import androidx.compose.ui.Modifier
 import org.octavius.report.CellRendererUtils
 import org.octavius.report.ColumnWidth
 import org.octavius.report.column.ReportColumn
-import org.octavius.report.filter.Filter
 import org.octavius.report.filter.type.BooleanFilter
 import org.octavius.report.localization.ReportTr
 
@@ -37,9 +36,12 @@ class BooleanColumn(
     private val trueText: String = ReportTr.Report.Column.Boolean.`true`(),
     private val falseText: String = ReportTr.Report.Column.Boolean.`false`(),
     private val showIcon: Boolean = true
-) : ReportColumn(header, ColumnWidth.Flexible(width), filterable, sortable) {
-
-    override fun createFilter(isList: Boolean): Filter = BooleanFilter(isList, trueText, falseText)
+) : ReportColumn(
+    header,
+    ColumnWidth.Flexible(width),
+    sortable,
+    filter = if (filterable) BooleanFilter(trueText, falseText) else null
+) {
 
     @Composable
     override fun RenderCell(item: Any?, modifier: Modifier) {

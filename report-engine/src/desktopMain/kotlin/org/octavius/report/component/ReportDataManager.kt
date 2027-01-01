@@ -1,12 +1,10 @@
 package org.octavius.report.component
 
 import io.github.octaviusframework.client.OctaviusClient
-import io.github.octaviusframework.client.dbResult
-import io.github.octaviusframework.client.getOrElse
 import io.github.octaviusframework.client.query.QueryFragment
 import io.github.octaviusframework.client.query.join
 import org.octavius.database.Database
-import org.octavius.report.ReportDataResult
+import org.octavius.report.ReportPage
 import org.octavius.report.configuration.SortDirection
 
 /**
@@ -17,7 +15,7 @@ import org.octavius.report.configuration.SortDirection
  * - Zarządza paginacją (oblicza całkowitą liczbę elementów)
  * - Łączy różne typy filtrów w spójne klauzule WHERE
  * - Obsługuje globalne wyszukiwanie po wszystkich kolumnach
- * - Wykonuje zapytania przez OctaviusClient, zwracając porażkę bazy jako ReportDataResult.Failure
+ * - Wykonuje zapytania przez OctaviusClient
  *
  * Proces pobierania danych:
  * 1. Buduje klauzulę WHERE na podstawie filtrów i wyszukiwania
@@ -34,7 +32,7 @@ class ReportDataManager(
 
     private fun buildFilterClause(reportState: ReportState): QueryFragment {
         val columnFilters = reportState.filters.mapNotNull { (columnKey, filterState) ->
-            reportStructure.getColumn(columnKey).filter!!.query(columnKey, filterState)
+            reportStructure.getColumn(columnKey).filter?.query(columnKey, filterState)
         }.join(" AND ")
 
         val searchFilter = reportStructure.getQuickSearchFilter(reportState.searchQuery)
@@ -57,7 +55,7 @@ class ReportDataManager(
         return orderFragments.joinToString(", ")
     }
 
-    fun fetchData(reportState: ReportState): ReportDataResult {
+    fun fetchData(reportState: ReportState): ReportPage {
         val query = reportStructure.queryFragment
         val filterClause = buildFilterClause(reportState)
         val params = query.params + filterClause.params
@@ -68,11 +66,9 @@ class ReportDataManager(
             .orderBy(buildOrderClause(reportState))
             .page(pagination.currentPage, pagination.pageSize)
 
-        return dbResult {
-            val totalItems = page.toCountQuery().fetchFieldStrict<Long>(params)
-            val totalPages = if (totalItems == 0L) 0 else (totalItems + pagination.pageSize - 1) / pagination.pageSize
-            val rows = if (totalItems == 0L) emptyList() else page.fetchObjects<Map<String, Any?>>(params)
-            ReportDataResult.Success(rows, pagination.copy(totalItems = totalItems, totalPages = totalPages))
-        }.getOrElse { ReportDataResult.Failure(it.error) }
+        val totalItems = page.toCountQuery().fetchFieldStrict<Long>(params)
+        val totalPages = if (totalItems == 0L) 0 else (totalItems + pagination.pageSize - 1) / pagination.pageSize
+        val rows = if (totalItems == 0L) emptyList() else page.fetchObjects<Map<String, Any?>>(params)
+        return ReportPage(rows, pagination.copy(totalItems = totalItems, totalPages = totalPages))
     }
 }

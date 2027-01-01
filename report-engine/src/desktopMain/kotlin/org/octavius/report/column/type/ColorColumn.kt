@@ -15,7 +15,6 @@ import androidx.compose.ui.unit.dp
 import org.octavius.report.CellRendererUtils
 import org.octavius.report.ColumnWidth
 import org.octavius.report.column.ReportColumn
-import org.octavius.report.filter.Filter
 import org.octavius.report.filter.type.StringFilter
 import org.octavius.util.ColorUtils
 
@@ -35,9 +34,12 @@ class ColorColumn(
     width: Float = 1f,
     sortable: Boolean = true,
     filterable: Boolean = true
-) : ReportColumn(header, ColumnWidth.Flexible(width), filterable, sortable) {
-
-    override fun createFilter(isList: Boolean): Filter = StringFilter(isList)
+) : ReportColumn(
+    header,
+    ColumnWidth.Flexible(width),
+    sortable,
+    filter = if (filterable) StringFilter() else null
+) {
 
     @Composable
     override fun RenderCell(item: Any?, modifier: Modifier) {

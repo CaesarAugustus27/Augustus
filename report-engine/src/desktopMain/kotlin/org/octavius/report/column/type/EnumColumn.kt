@@ -9,9 +9,7 @@ import org.octavius.domain.EnumWithFormatter
 import org.octavius.report.CellRendererUtils
 import org.octavius.report.ColumnWidth
 import org.octavius.report.column.ReportColumn
-import org.octavius.report.filter.Filter
 import org.octavius.report.filter.type.EnumFilter
-import org.octavius.report.filter.type.EnumListFilter
 import kotlin.reflect.KClass
 
 /**
@@ -32,11 +30,12 @@ class EnumColumn<T>(
     sortable: Boolean = true,
     filterable: Boolean = true,
     val enumClass: KClass<T>,
-) : ReportColumn(header, ColumnWidth.Flexible(width), filterable, sortable)
-        where T : Enum<T>, T : EnumWithFormatter<T> {
-
-    override fun createFilter(isList: Boolean): Filter =
-        if (isList) EnumListFilter(enumClass) else EnumFilter(enumClass)
+) : ReportColumn(
+    header,
+    ColumnWidth.Flexible(width),
+    sortable,
+    filter = if (filterable) EnumFilter(enumClass) else null
+) where T : Enum<T>, T : EnumWithFormatter<T> {
 
     @Composable
     override fun RenderCell(item: Any?, modifier: Modifier) {

@@ -18,10 +18,12 @@ import org.octavius.report.filter.FilterOperator
 import org.octavius.report.filter.FilterState
 import org.octavius.report.localization.ReportTr
 
-class StringFilter(isList: Boolean) : Filter(
+class StringFilter(isList: Boolean = false) : Filter(
     operators = if (isList) OPERATORS - setOf(FilterOperator.NotContains, FilterOperator.NotEquals) else OPERATORS,
     perElement = isList
 ) {
+
+    override fun asList(): Filter = StringFilter(isList = true)
 
     override fun condition(x: String, parameter: String, state: FilterState): QueryFragment? {
         val text = state.values.firstOrNull()?.trim().orEmpty()

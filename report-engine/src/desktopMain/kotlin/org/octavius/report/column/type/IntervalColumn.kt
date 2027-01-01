@@ -9,7 +9,6 @@ import androidx.compose.ui.text.style.TextAlign
 import org.octavius.report.CellRendererUtils
 import org.octavius.report.ColumnWidth
 import org.octavius.report.column.ReportColumn
-import org.octavius.report.filter.Filter
 import org.octavius.report.filter.type.IntervalFilter
 import kotlin.time.Duration // Import Duration
 import kotlin.time.ExperimentalTime // Wymagane dla Duration
@@ -31,9 +30,12 @@ class IntervalColumn(
     sortable: Boolean = true,
     filterable: Boolean = true,
     private val formatter: (Duration?) -> String = { it?.toString() ?: "" } // Domyślny formatter
-) : ReportColumn(header, ColumnWidth.Flexible(width), filterable, sortable) {
-
-    override fun createFilter(isList: Boolean): Filter = IntervalFilter(isList)
+) : ReportColumn(
+    header,
+    ColumnWidth.Flexible(width),
+    sortable,
+    filter = if (filterable) IntervalFilter() else null
+) {
 
     @Composable
     override fun RenderCell(item: Any?, modifier: Modifier) {

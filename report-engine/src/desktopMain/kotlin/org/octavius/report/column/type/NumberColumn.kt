@@ -9,7 +9,6 @@ import androidx.compose.ui.text.style.TextAlign
 import org.octavius.report.CellRendererUtils
 import org.octavius.report.ColumnWidth
 import org.octavius.report.column.ReportColumn
-import org.octavius.report.filter.Filter
 import org.octavius.report.filter.type.NumberFilter
 import org.octavius.ui.number.NumberParser
 import java.math.BigDecimal
@@ -32,14 +31,17 @@ import java.math.BigDecimal
  */
 class NumberColumn<T : Number>(
     header: String,
-    private val valueParser: (String) -> T?,
+    valueParser: (String) -> T?,
     width: Float = 1f,
     sortable: Boolean = true,
     filterable: Boolean = true,
     private val formatter: (T?) -> String
-) : ReportColumn(header, ColumnWidth.Flexible(width), filterable, sortable) {
-
-    override fun createFilter(isList: Boolean): Filter = NumberFilter(isList, valueParser)
+) : ReportColumn(
+    header,
+    ColumnWidth.Flexible(width),
+    sortable,
+    filter = if (filterable) NumberFilter(valueParser) else null
+) {
 
     @Composable
     override fun RenderCell(item: Any?, modifier: Modifier) {

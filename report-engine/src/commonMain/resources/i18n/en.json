@@ -93,7 +93,6 @@
       },
       "defaultConfig": "Default",
       "description": "Description (optional)",
-      "errorSaving": "Error saving configuration",
       "management": "Configuration management",
       "name": "Configuration name",
       "nameRequired": "Name is required",
