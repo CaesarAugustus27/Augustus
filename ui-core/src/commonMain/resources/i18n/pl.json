@@ -26,9 +26,6 @@
   "error": {
     "dialog": {
       "dismiss": "Odrzuć"
-    },
-    "database": {
-      "title": "Błąd bazy danych"
     }
   },
   "datetime": {

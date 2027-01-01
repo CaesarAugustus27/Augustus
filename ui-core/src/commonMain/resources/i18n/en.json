@@ -26,9 +26,6 @@
   "error": {
     "dialog": {
       "dismiss": "Dismiss"
-    },
-    "database": {
-      "title": "Database error"
     }
   },
   "datetime": {

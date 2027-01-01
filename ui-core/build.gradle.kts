@@ -34,8 +34,9 @@ kotlin {
 
         val desktopMain by getting {
             dependencies {
-                implementation(libs.octavius.driver)
                 implementation(libs.kotlin.logging)
+                // kotlin-logging woła slf4j, ale sam go nie dostarcza
+                runtimeOnly(libs.slf4j.api)
             }
         }
         val jsMain by getting

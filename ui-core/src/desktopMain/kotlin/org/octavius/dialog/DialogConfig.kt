@@ -2,7 +2,6 @@ package org.octavius.dialog
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
-import io.github.octaviusframework.driver.exception.OctaviusException
 import org.octavius.localization.Tr
 
 /**
@@ -43,11 +42,10 @@ fun ErrorDialogConfig(title: String, message: String): DialogConfig {
 }
 
 /**
- * Wyświetla dialog błędu na podstawie wyjątku. Wyjątek z bazy danych dostaje tytuł błędu bazy.
+ * Wyświetla dialog błędu na podstawie wyjątku.
  */
 fun ErrorDialogConfig(error: Throwable): DialogConfig {
-    val title = if (error is OctaviusException) Tr.Error.Database.title() else Tr.Dialog.error()
-    return DialogConfig(title,
+    return DialogConfig(Tr.Dialog.error(),
         error.toString(),
         null,
         dismissButtonText = Tr.Error.Dialog.dismiss(),

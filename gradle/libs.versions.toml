@@ -15,12 +15,12 @@ assertj-core = "4.0.0-M1"
 mockk = "1.14.9"
 logback = "1.5.32"
 kotlin-logging = "8.0.4"
+slf4j = "2.0.20"
 hikari = "7.1.0"
 classgraph = "4.8.180"
 [libraries]
 # octavius-postgresql
 octavius-pg-model = { group = "io.github.octavius-framework", name = "pg-model", version.ref = "octavius-postgresql" }
-octavius-driver = { group = "io.github.octavius-framework", name = "driver", version.ref = "octavius-postgresql" }
 octavius-client = { group = "io.github.octavius-framework", name = "client", version.ref = "octavius-postgresql" }
 octavius-client-scanner = { group = "io.github.octavius-framework", name = "client-scanner", version.ref = "octavius-postgresql" }
 octavius-migrations = { group = "io.github.octavius-framework", name = "migrations", version.ref = "octavius-postgresql" }
@@ -55,6 +55,7 @@ assertj-core = { group = "org.assertj", name = "assertj-core", version.ref = "as
 
 logback-classic = { group = "ch.qos.logback", name = "logback-classic", version.ref = "logback" }
 kotlin-logging = { group = "io.github.oshai", name = "kotlin-logging", version.ref = "kotlin-logging" }
+slf4j-api = { group = "org.slf4j", name = "slf4j-api", version.ref = "slf4j" }
 
 [plugins]
 composeMultiplatform = { id = "org.jetbrains.compose", version.ref = "compose-multiplatform" }
