@@ -7,8 +7,7 @@ import io.github.octaviusframework.client.query.QueryFragment
 import io.github.octaviusframework.client.query.withParam
 import io.github.octaviusframework.driver.concurrent.OctaviusDispatchers
 import kotlinx.coroutines.withContext
-import org.koin.core.component.KoinComponent
-import org.koin.core.component.inject
+import org.octavius.database.Database
 import org.octavius.dialog.ErrorDialogConfig
 import org.octavius.dialog.GlobalDialogManager
 import io.github.octaviusframework.form.control.ControlAction
@@ -59,9 +58,9 @@ class DatabaseControl(
     actions: List<ControlAction<Int>>? = null,
 ) : AsyncPaginatedDropdownControl<Int>(
     label, required, dependencies, actions
-), KoinComponent {
+) {
 
-    private val db: OctaviusClient by inject()
+    private val db: OctaviusClient get() = Database.client
 
     override fun acceptsValue(value: Any) = value is Int
 

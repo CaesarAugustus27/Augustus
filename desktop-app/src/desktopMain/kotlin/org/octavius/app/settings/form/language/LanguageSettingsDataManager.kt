@@ -6,12 +6,10 @@ import io.github.octaviusframework.form.getCurrentAs
 import org.octavius.app.settings.AppSettingsManager
 import org.octavius.app.settings.domain.AppLanguage
 
-class LanguageSettingsDataManager(
-    private val settingsManager: AppSettingsManager
-) : FormDataManager() {
+class LanguageSettingsDataManager : FormDataManager() {
 
     override fun initData(payload: Map<String, Any?>): Map<String, Any?> {
-        val currentLangCode = settingsManager.currentSettings.language
+        val currentLangCode = AppSettingsManager.currentSettings.language
         return mapOf(
             "language" to AppLanguage.fromCode(currentLangCode)
         )
@@ -20,10 +18,10 @@ class LanguageSettingsDataManager(
     override fun definedFormActions(): Map<String, (FormResultData) -> Boolean> = mapOf(
         "save" to { data ->
             val selectedLang = data.getCurrentAs<AppLanguage>("language")
-            val newSettings = settingsManager.currentSettings.copy(
+            val newSettings = AppSettingsManager.currentSettings.copy(
                 language = selectedLang.code
             )
-            settingsManager.updateSettings(newSettings)
+            AppSettingsManager.updateSettings(newSettings)
             true
         }
     )

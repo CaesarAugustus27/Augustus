@@ -10,9 +10,8 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
-import org.koin.core.component.KoinComponent
-import org.koin.core.component.inject
 import org.octavius.contract.ApiModule
+import org.octavius.database.Database
 import org.octavius.domain.game.GameStatus
 import org.octavius.modules.games.GamesFeature
 import org.octavius.modules.games.model.GameOpenRequest
@@ -28,8 +27,8 @@ import org.octavius.navigation.NavigationEventBus
 /**
  * Endpointy modułu gier dla wtyczki przeglądarki.
  */
-class GamesApi : ApiModule, KoinComponent {
-    private val db: OctaviusClient by inject()
+class GamesApi : ApiModule {
+    private val db: OctaviusClient get() = Database.client
 
     override fun installRoutes(routing: Routing) {
         routing.route("/api/games") {

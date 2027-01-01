@@ -16,7 +16,7 @@ private val logger = KotlinLogging.logger {}
  * Manager for application settings stored in a JSON file.
  * Handles loading, saving, and applying settings like language.
  */
-class AppSettingsManager {
+object AppSettingsManager {
     private val json = Json {
         prettyPrint = true
         ignoreUnknownKeys = true

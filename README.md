@@ -39,7 +39,7 @@ The application is built on these parts:
 | [Octavius for PostgreSQL](https://github.com/Octavius-Framework/octavius-postgresql) | External library: wire-protocol driver, SQL client and migrator   |
 | [Octavius I18n](https://github.com/Octavius-Framework/octavius-i18n)                 | External Gradle plugin: typed translation objects from JSON files |
 
-Also used: Compose Multiplatform with Material 3, HikariCP, Koin, Ktor and kotlinx-serialization.
+Also used: Compose Multiplatform with Material 3, HikariCP, Ktor and kotlinx-serialization.
 
 ## Getting started
 

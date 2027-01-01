@@ -3,17 +3,16 @@ package org.octavius.modules.asian.home.model
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import org.koin.core.component.KoinComponent
-import org.koin.core.component.inject
 import io.github.octaviusframework.client.OctaviusClient
 import io.github.octaviusframework.driver.concurrent.OctaviusDispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.octavius.database.Database
 
 class AsianMediaHomeHandler(
     private val scope: CoroutineScope
-) : KoinComponent {
-    private val db: OctaviusClient by inject()
+) {
+    private val db: OctaviusClient get() = Database.client
 
     private val _data = MutableStateFlow<DashboardData?>(null)
 

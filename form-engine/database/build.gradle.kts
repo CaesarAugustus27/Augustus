@@ -23,9 +23,8 @@ kotlin {
         }
 
         desktopMain.dependencies {
-            implementation(project.dependencies.platform(libs.koin.bom))
+            implementation(projects.sharedDatabase)
 
-            implementation(libs.koin.core)
         }
 
         desktopTest.dependencies {

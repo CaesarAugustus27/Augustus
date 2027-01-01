@@ -17,12 +17,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
-import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
-import org.koin.core.context.startKoin
-import org.koin.core.context.stopKoin
-import org.koin.dsl.module
+import org.octavius.database.Database
 
 class DatabaseFormDataManagerTest {
 
@@ -50,12 +47,7 @@ class DatabaseFormDataManagerTest {
 
     @BeforeEach
     fun startDatabase() {
-        startKoin { modules(module { single { db } }) }
-    }
-
-    @AfterEach
-    fun stopDatabase() {
-        stopKoin()
+        Database.client = db
     }
 
     private fun violationOf(constraint: String) = ConstraintViolationException(

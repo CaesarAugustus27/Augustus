@@ -7,9 +7,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.koin.core.component.KoinComponent
-import org.koin.core.component.inject
 import kotlin.time.Instant
+import org.octavius.database.Database
 
 /**
  * Pierwsza migracja schematu `spotify`. Od tej chwili `trashed_at` to dotarcie utworu do kopii. Utwory sprzed niej
@@ -21,8 +20,8 @@ internal val TRASH_COPY_STARTED_AT: Instant = Instant.parse("2026-11-06T11:27:24
  * Ładuje statystyki w [scope]. Stałe zapytanie bez danych od użytkownika może paść tylko przy niedostępnej bazie albo
  * błędzie w kodzie, więc wyjątek idzie do `showUnhandledError` scope'u, a [data] zostaje `null`.
  */
-class SpotifyStatisticsHandler(private val scope: CoroutineScope) : KoinComponent {
-    private val db: OctaviusClient by inject()
+class SpotifyStatisticsHandler(private val scope: CoroutineScope) {
+    private val db: OctaviusClient get() = Database.client
 
     private val _data = MutableStateFlow<SpotifyStatisticsData?>(null)
 

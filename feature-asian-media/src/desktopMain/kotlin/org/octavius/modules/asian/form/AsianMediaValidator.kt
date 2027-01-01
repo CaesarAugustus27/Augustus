@@ -5,13 +5,12 @@ import io.github.octaviusframework.form.FormResultData
 import io.github.octaviusframework.form.FormValidator
 import io.github.octaviusframework.form.getCurrentAs
 import io.github.octaviusframework.form.getInitial
-import org.koin.core.component.KoinComponent
-import org.koin.core.component.inject
+import org.octavius.database.Database
 import org.octavius.modules.asian.localization.AsianMediaTr
 
-class AsianMediaValidator: FormValidator(), KoinComponent {
+class AsianMediaValidator: FormValidator() {
 
-    private val db: OctaviusClient by inject()
+    private val db: OctaviusClient get() = Database.client
 
     override fun validateBusinessRules(formResultData: FormResultData): Boolean {
         return validateTitleDuplication(formResultData)

@@ -28,10 +28,8 @@ kotlin {
             implementation(projects.formEngine.database)
             implementation(projects.reportEngine)
             implementation(projects.featureContract)
-            implementation(project.dependencies.platform(libs.koin.bom))
+            implementation(projects.sharedDatabase)
 
-            implementation(libs.koin.core)
-            implementation(libs.koin.compose)
         }
     }
 }

@@ -44,6 +44,7 @@ include(
     ":ui-core",
     ":navigation",
     ":shared-contract",
+    ":shared-database",
     ":feature-contract",
     // Browser extension
     ":browser-extension",

@@ -333,5 +333,6 @@ report-engine/
 ```
 
 The module targets the desktop JVM. It depends on `ui-core` for the theme, dialogs, input fields and drag and drop, on
-[Octavius for PostgreSQL](https://github.com/Octavius-Framework/octavius-postgresql) for `OctaviusClient`, which it gets
-through Koin, and for `QueryFragment`, and on Octavius I18n for translations.
+`shared-database` for `Database.client`, which the application sets at startup, on
+[Octavius for PostgreSQL](https://github.com/Octavius-Framework/octavius-postgresql) for `OctaviusClient` and
+`QueryFragment`, and on Octavius I18n for translations.

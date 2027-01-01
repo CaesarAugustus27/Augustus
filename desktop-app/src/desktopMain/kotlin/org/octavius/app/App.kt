@@ -17,12 +17,11 @@ import org.octavius.ui.window.CustomTitleBar
  * z przekazanymi zakładkami.
  *
  * @param tabs Lista zakładek [Tab] dostępnych w aplikacji
- * @param settingsManager Źródło ustawień, z którego pochodzi wybrany tryb kolorystyczny
  * @param titleBar Pasek tytułu okna, w którym aplikacja jest wyświetlana
  */
 @Composable
-fun App(tabs: List<Tab>, settingsManager: AppSettingsManager, titleBar: CustomTitleBar) {
-    AppThemeFromSettings(settingsManager) {
+fun App(tabs: List<Tab>, titleBar: CustomTitleBar) {
+    AppThemeFromSettings {
         MainScreen.Content(tabs, titleBar)
     }
 }
@@ -34,10 +33,7 @@ fun App(tabs: List<Tab>, settingsManager: AppSettingsManager, titleBar: CustomTi
  * osobno - inaczej dostanie domyślny schemat baseline Material 3.
  */
 @Composable
-internal fun AppThemeFromSettings(
-    settingsManager: AppSettingsManager,
-    content: @Composable () -> Unit,
-) {
-    val settings by settingsManager.settings.collectAsState()
+internal fun AppThemeFromSettings(content: @Composable () -> Unit) {
+    val settings by AppSettingsManager.settings.collectAsState()
     AppTheme(isDarkTheme = settings.theme.isDark(), content = content)
 }

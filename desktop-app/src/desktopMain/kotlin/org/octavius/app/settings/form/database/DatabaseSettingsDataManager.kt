@@ -6,12 +6,10 @@ import io.github.octaviusframework.form.getCurrentAs
 import org.octavius.app.settings.AppSettingsManager
 import org.octavius.app.settings.domain.DatabaseSettings
 
-class DatabaseSettingsDataManager(
-    private val settingsManager: AppSettingsManager
-) : FormDataManager() {
+class DatabaseSettingsDataManager : FormDataManager() {
 
     override fun initData(payload: Map<String, Any?>): Map<String, Any?> {
-        val dbSettings = settingsManager.currentSettings.database
+        val dbSettings = AppSettingsManager.currentSettings.database
         return mapOf(
             "url" to dbSettings.url,
             "username" to dbSettings.username,
@@ -21,7 +19,7 @@ class DatabaseSettingsDataManager(
 
     override fun definedFormActions(): Map<String, (FormResultData) -> Boolean> = mapOf(
         "save" to { data ->
-            val currentSettings = settingsManager.currentSettings
+            val currentSettings = AppSettingsManager.currentSettings
             val newSettings = currentSettings.copy(
                 database = DatabaseSettings(
                     url = data.getCurrentAs<String>("url"),
@@ -29,7 +27,7 @@ class DatabaseSettingsDataManager(
                     password = data.getCurrentAs<String>("password")
                 )
             )
-            settingsManager.updateSettings(newSettings)
+            AppSettingsManager.updateSettings(newSettings)
             true
         }
     )

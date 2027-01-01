@@ -1,12 +1,11 @@
 package org.octavius.report.component
 
-import org.koin.core.component.KoinComponent
-import org.koin.core.component.inject
 import io.github.octaviusframework.client.OctaviusClient
 import io.github.octaviusframework.client.dbResult
 import io.github.octaviusframework.client.getOrElse
 import io.github.octaviusframework.client.query.QueryFragment
 import io.github.octaviusframework.client.query.join
+import org.octavius.database.Database
 import org.octavius.report.ReportDataResult
 import org.octavius.report.configuration.SortDirection
 
@@ -30,8 +29,8 @@ import org.octavius.report.configuration.SortDirection
  */
 class ReportDataManager(
     val reportStructure: ReportStructure
-) : KoinComponent {
-    val db: OctaviusClient by inject()
+) {
+    val db: OctaviusClient get() = Database.client
 
     private fun buildFilterClause(reportState: ReportState): QueryFragment {
         val columnFilters = reportState.filters.mapNotNull { (columnKey, filterState) ->

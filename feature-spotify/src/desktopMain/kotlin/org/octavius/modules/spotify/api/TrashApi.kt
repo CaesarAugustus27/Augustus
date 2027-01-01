@@ -10,9 +10,8 @@ import io.ktor.http.*
 import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
-import org.koin.core.component.KoinComponent
-import org.koin.core.component.inject
 import org.octavius.contract.ApiModule
+import org.octavius.database.Database
 import org.octavius.modules.spotify.model.TrashDescribeResponse
 import org.octavius.modules.spotify.model.TrashDescriptions
 import org.octavius.modules.spotify.model.TrashRemoveRequest
@@ -25,8 +24,8 @@ import org.octavius.modules.spotify.model.TrashUris
  * dopisuje: wyczyszczony LocalStorage (np. reinstalacja Spotify) nie może wyczyścić kopii. Wpis znika tylko
  * przez jawne wyjęcie z kosza. LocalStorage zna same URI, opisy dosyła rozszerzenie do tych, których baza nie ma.
  */
-class TrashApi : ApiModule, KoinComponent {
-    private val db: OctaviusClient by inject()
+class TrashApi : ApiModule {
+    private val db: OctaviusClient get() = Database.client
 
     override fun installRoutes(routing: Routing) {
         routing.route("/api/spotify/trash") {

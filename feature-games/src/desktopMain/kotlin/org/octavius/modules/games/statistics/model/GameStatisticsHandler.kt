@@ -3,15 +3,14 @@ package org.octavius.modules.games.statistics.model
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import org.koin.core.component.KoinComponent
-import org.koin.core.component.inject
 import io.github.octaviusframework.client.OctaviusClient
 import io.github.octaviusframework.driver.concurrent.OctaviusDispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.octavius.database.Database
 
-class GameStatisticsHandler(val scope: CoroutineScope) : KoinComponent {
-    private val db: OctaviusClient by inject()
+class GameStatisticsHandler(val scope: CoroutineScope) {
+    private val db: OctaviusClient get() = Database.client
     private val _data = MutableStateFlow<GameStatisticsData?>(null)
 
     /** `null`, dopóki statystyki się nie wczytają. */

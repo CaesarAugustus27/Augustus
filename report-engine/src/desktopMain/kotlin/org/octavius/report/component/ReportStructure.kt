@@ -1,11 +1,10 @@
 package org.octavius.report.component
 
-import org.koin.core.component.KoinComponent
-import org.koin.core.component.inject
 import io.github.octaviusframework.client.OctaviusClient
 import io.github.octaviusframework.client.query.QueryFragment
 import io.github.octaviusframework.client.query.join
 import io.github.octaviusframework.client.query.withParam
+import org.octavius.database.Database
 import org.octavius.report.ReportMainAction
 import org.octavius.report.ReportRowAction
 import org.octavius.report.ReportSelectionAction
@@ -128,9 +127,9 @@ class ReportStructure(
  * }
  * ```
  */
-abstract class ReportStructureBuilder: KoinComponent {
+abstract class ReportStructureBuilder {
 
-    val db: OctaviusClient by inject()
+    val db: OctaviusClient get() = Database.client
     /**
      * Główna metoda budująca. Orkiestruje proces i nie powinna być nadpisywana.
      */

@@ -16,21 +16,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
-import org.koin.core.component.KoinComponent
-import org.koin.core.component.inject
 import org.octavius.app.localization.AppTr
 import org.octavius.app.settings.form.database.DatabaseSettingsFormScreen
 import org.octavius.app.settings.form.language.LanguageSettingsFormScreen
 import org.octavius.app.settings.form.theme.ThemeSettingsFormScreen
 import org.octavius.navigation.AppRouter
 import org.octavius.navigation.Screen
-import org.octavius.app.settings.AppSettingsManager
 import org.octavius.theme.FormSpacing
 
-class SettingsScreen() : Screen, KoinComponent {
+class SettingsScreen : Screen {
     override val title = AppTr.Settings.title()
-
-    private val settingsManager: AppSettingsManager by inject()
 
     data class SettingOption(
         val title: String,
@@ -48,7 +43,7 @@ class SettingsScreen() : Screen, KoinComponent {
                 description = AppTr.Settings.Language.description(),
                 icon = Icons.Default.Language,
                 onClick = {
-                    AppRouter.navigateTo(LanguageSettingsFormScreen.create(settingsManager))
+                    AppRouter.navigateTo(LanguageSettingsFormScreen.create())
                 }
             ),
             SettingOption(
@@ -56,7 +51,7 @@ class SettingsScreen() : Screen, KoinComponent {
                 description = AppTr.Settings.Theme.description(),
                 icon = Icons.Default.Palette,
                 onClick = {
-                    AppRouter.navigateTo(ThemeSettingsFormScreen.create(settingsManager))
+                    AppRouter.navigateTo(ThemeSettingsFormScreen.create())
                 }
             ),
             SettingOption(
@@ -64,7 +59,7 @@ class SettingsScreen() : Screen, KoinComponent {
                 description = AppTr.Settings.Database.description(),
                 icon = Icons.Default.Storage,
                 onClick = {
-                    AppRouter.navigateTo(DatabaseSettingsFormScreen.create(settingsManager))
+                    AppRouter.navigateTo(DatabaseSettingsFormScreen.create())
                 }
             )
         )

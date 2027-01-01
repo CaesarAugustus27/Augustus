@@ -437,9 +437,9 @@ class BookFormValidator : FormValidator() {
 A rule the database can hold, such as a unique name, belongs in a constraint listed in `constraintErrors` (see
 [the data manager](#2-implement-the-data-manager)). A query here would only repeat the constraint.
 
-`FormValidator` provides `errorManager`, `formState` and `formSchema`. A validator that queries the database injects
-`OctaviusClient` from Koin. Field and format errors from `ErrorManager` appear under the control, and global errors in a
-card above the form.
+`FormValidator` provides `errorManager`, `formState` and `formSchema`. A validator that queries the database
+takes the client from `Database.client`. Field and format errors from `ErrorManager` appear under the control, and global
+errors in a card above the form.
 
 ## Localization
 
@@ -488,7 +488,7 @@ form-engine/
 Both modules target the desktop JVM. `core` depends on `ui-core` for the theme, dialogs, input fields and snackbars, and
 on Octavius I18n for translations. `database` depends on `core`, on
 [Octavius for PostgreSQL](https://github.com/Octavius-Framework/octavius-postgresql) for `OctaviusClient` and
-`TransactionPlan`, and on Koin, through which it gets the client.
+`TransactionPlan`, and on `shared-database`, whose `Database.client` the application sets at startup.
 
 The tests need no database:
 

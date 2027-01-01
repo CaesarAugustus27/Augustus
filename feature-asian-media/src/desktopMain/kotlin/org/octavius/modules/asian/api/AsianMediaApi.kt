@@ -5,8 +5,6 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
-import org.koin.core.component.KoinComponent
-import org.koin.core.component.inject
 import org.octavius.contract.ApiModule
 import io.github.octaviusframework.client.OctaviusClient
 import io.github.octaviusframework.client.DataResult
@@ -16,6 +14,7 @@ import io.github.octaviusframework.client.onFailure
 import io.github.octaviusframework.client.transaction.TransactionPlan
 import io.github.octaviusframework.driver.type.PgStandardType
 import io.github.octaviusframework.driver.type.withPgType
+import org.octavius.database.Database
 import org.octavius.domain.asian.PublicationLanguage
 import org.octavius.domain.asian.PublicationStatus
 import org.octavius.domain.asian.PublicationType
@@ -39,10 +38,9 @@ private val logger = KotlinLogging.logger {}
 /**
  * Implementacja ApiModule dla funkcjonalności "Asian Media".
  * Definiuje endpointy do sprawdzania i dodawania publikacji.
- * Używa Koin do wstrzykiwania zależności (OctaviusClient, BatchExecutor).
  */
-class AsianMediaApi : ApiModule, KoinComponent {
-    private val db: OctaviusClient by inject()
+class AsianMediaApi : ApiModule {
+    private val db: OctaviusClient get() = Database.client
 
     override fun installRoutes(routing: Routing) {
         routing.route("/api/asian-media") {

@@ -38,11 +38,8 @@ kotlin {
             implementation(compose.desktop.currentOs)
             implementation(composeLibs.components.resources)
 
-            implementation(project.dependencies.platform(libs.koin.bom))
+            implementation(projects.sharedDatabase)
 
-            implementation(libs.koin.core)
-            implementation(libs.koin.compose)
-            implementation(libs.koin.slf4j)
 
             implementation(libs.kotlin.logging)
             // Implementacja loggera

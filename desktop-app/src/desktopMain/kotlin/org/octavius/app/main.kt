@@ -10,16 +10,10 @@ import androidx.compose.ui.awt.SwingWindow
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.*
-import io.github.octaviusframework.client.OctaviusClient
 import io.github.octaviusframework.driver.concurrent.OctaviusDispatchers
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.collectLatest
-import org.koin.core.Koin
-import org.koin.core.context.GlobalContext.stopKoin
-import org.koin.core.context.startKoin
-import org.koin.dsl.module
-import org.koin.logger.slf4jLogger
 import org.octavius.contract.ApiModule
 import org.octavius.api.server.EmbeddedServer
 import org.octavius.app.localization.AppTr
@@ -27,6 +21,7 @@ import org.octavius.app.settings.form.database.DatabaseSettingsFormScreen
 import org.octavius.app.settings.AppSettingsManager
 import org.octavius.contract.FeatureModule
 import org.octavius.contract.ScreenFactory
+import org.octavius.database.Database
 import org.octavius.error.showUnhandledError
 import org.octavius.navigation.AppRouter
 import org.octavius.navigation.NavigationEvent
@@ -51,21 +46,11 @@ fun main() {
     // trafia do logu i dialogu, a nie tylko na konsolę.
     Thread.setDefaultUncaughtExceptionHandler { _, error -> showUnhandledError(error) }
 
-    val settingsManager = AppSettingsManager()
-    settingsManager.applySettings()
+    AppSettingsManager.applySettings()
 
     // Przed bazą, bo schematy featurów wyznaczają search_path i to, co się migruje.
     val features = discoverFeatures()
     val featureSchemas = features.mapNotNull { it.schema }
-
-    val koin = startKoin {
-        slf4jLogger()
-        allowOverride(true)
-        modules(
-            module { single { settingsManager } },
-            databaseModule(featureSchemas)
-        )
-    }.koin
 
     application(exitProcessOnExit = false) {
         var appState by remember { mutableStateOf(AppState.Loading) }
@@ -75,38 +60,30 @@ fun main() {
                 AppLoadingScreen(
                     onLoaded = { appState = AppState.Ready },
                     onError = { appState = AppState.DatabaseError },
-                    koin = koin,
-                    settingsManager = settingsManager
+                    featureSchemas = featureSchemas
                 )
             }
 
             AppState.DatabaseError -> {
                 DatabaseErrorWindow(
                     onCloseRequest = ::exitApplication,
-                    onRetry = {
-                        // Re-load the database module to pick up new settings
-                        koin.loadModules(listOf(databaseModule(featureSchemas)))
-                        appState = AppState.Loading
-                    },
-                    settingsManager = settingsManager
+                    onRetry = { appState = AppState.Loading }
                 )
             }
 
             AppState.Ready -> {
-                MainAppScreen(features, settingsManager = settingsManager)
+                MainAppScreen(features)
             }
         }
     }
-    // Closing database connections
-    stopKoin()
+    Database.close()
 }
 
 @Composable
 private fun ApplicationScope.AppLoadingScreen(
     onLoaded: () -> Unit,
     onError: () -> Unit,
-    koin: Koin,
-    settingsManager: AppSettingsManager
+    featureSchemas: List<String>
 ) {
     Window(
         onCloseRequest = ::exitApplication,
@@ -116,7 +93,7 @@ private fun ApplicationScope.AppLoadingScreen(
         undecorated = true,
         resizable = false
     ) {
-        AppThemeFromSettings(settingsManager) {
+        AppThemeFromSettings {
             // Okno jest undecorated i bez Surface miałoby domyślne tło AWT (białe),
             // niezależnie od wybranego motywu.
             Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -133,7 +110,7 @@ private fun ApplicationScope.AppLoadingScreen(
     LaunchedEffect(Unit) {
         val success = withContext(OctaviusDispatchers.Virtual) {
             try {
-                koin.get<OctaviusClient>()
+                Database.client = connectToDatabase(AppSettingsManager.currentSettings.database, featureSchemas)
                 true
             } catch (e: Exception) {
                 logger.error(e) { "Nie udało się przygotować bazy" }
@@ -148,10 +125,9 @@ private fun ApplicationScope.AppLoadingScreen(
 @Composable
 private fun ApplicationScope.DatabaseErrorWindow(
     onCloseRequest: () -> Unit,
-    onRetry: () -> Unit,
-    settingsManager: AppSettingsManager
+    onRetry: () -> Unit
 ) {
-    val formScreen = remember { DatabaseSettingsFormScreen.create(settingsManager) }
+    val formScreen = remember { DatabaseSettingsFormScreen.create() }
     val titleBar = remember { CustomTitleBar() }
     SwingWindow(
         onCloseRequest = onCloseRequest,
@@ -160,7 +136,7 @@ private fun ApplicationScope.DatabaseErrorWindow(
         state = rememberWindowState(position = WindowPosition(Alignment.Center), size = DpSize(600.dp, 620.dp)),
         init = { window -> titleBar.attach(window) }
     ) {
-        AppThemeFromSettings(settingsManager) {
+        AppThemeFromSettings {
             Scaffold(topBar = { MainTopAppBar(formScreen.title, titleBar) }) { paddingValues ->
                 Column(modifier = Modifier.fillMaxSize().padding(paddingValues).padding(24.dp)) {
                     Text(
@@ -190,10 +166,7 @@ private fun ApplicationScope.DatabaseErrorWindow(
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-private fun ApplicationScope.MainAppScreen(
-    features: List<FeatureModule>,
-    settingsManager: AppSettingsManager
-) {
+private fun ApplicationScope.MainAppScreen(features: List<FeatureModule>) {
     // ==============================================================================
     //  GŁÓWNA APLIKACJA (komponowana tylko raz, gdy stan jest Ready)
     // ==============================================================================
@@ -224,7 +197,7 @@ private fun ApplicationScope.MainAppScreen(
                 NavigationHandler(screenFactories)
 
                 // Renderowanie UI aplikacji
-                App(tabs, settingsManager, titleBar)
+                App(tabs, titleBar)
             }
         }
     }

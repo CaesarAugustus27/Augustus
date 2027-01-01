@@ -3,16 +3,15 @@ package org.octavius.modules.spotify.api
 import io.github.octaviusframework.client.OctaviusClient
 import io.github.octaviusframework.driver.type.PgStandardType
 import io.github.octaviusframework.driver.type.withPgType
-import org.koin.core.component.KoinComponent
-import org.koin.core.component.inject
+import org.octavius.database.Database
 import org.octavius.modules.spotify.model.Track
 
 /**
  * Opisy utworów wspólne dla kosza i polubionych: `tracks`, `albums`, wykonawcy w `artists` i `track_artists`.
  * Wołane w transakcji dołączają do niej. Porażkę rzucają, więc `dbResult` stoi wokół całej transakcji wołającego.
  */
-object SpotifyCatalog : KoinComponent {
-    private val db: OctaviusClient by inject()
+object SpotifyCatalog {
+    private val db: OctaviusClient get() = Database.client
 
     /** Zapisuje opisy utworów, które są już w `tracks`, i zwraca, ile ich opisał. Opis utworu spoza tabeli przepada. */
     fun describe(tracks: List<Track>): Int {

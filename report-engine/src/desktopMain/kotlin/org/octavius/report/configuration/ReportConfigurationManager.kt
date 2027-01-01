@@ -4,14 +4,13 @@ import io.github.octaviusframework.client.DataResult
 import io.github.octaviusframework.client.OctaviusClient
 import io.github.octaviusframework.client.dbResult
 import io.github.octaviusframework.driver.util.reflection.toDataMap
-import org.koin.core.component.KoinComponent
-import org.koin.core.component.inject
+import org.octavius.database.Database
 import org.octavius.dialog.ErrorDialogConfig
 import org.octavius.dialog.GlobalDialogManager
 
-class ReportConfigurationManager : KoinComponent {
+class ReportConfigurationManager {
 
-    val db: OctaviusClient by inject()
+    val db: OctaviusClient get() = Database.client
     fun saveConfiguration(configuration: ReportConfiguration): Boolean {
         val flatValueMap = configuration.toDataMap("id")
         val result = dbResult {

@@ -5,8 +5,7 @@ import io.github.octaviusframework.client.transaction.TransactionPlan
 import io.github.octaviusframework.driver.exception.ConstraintViolationException
 import io.github.octaviusframework.form.FormDataManager
 import io.github.octaviusframework.form.FormResultData
-import org.koin.core.component.KoinComponent
-import org.koin.core.component.inject
+import org.octavius.database.Database
 
 /**
  * Data manager of a form whose data lives in PostgreSQL.
@@ -15,9 +14,9 @@ import org.koin.core.component.inject
  * runs the plan in one transaction and turns a violation of a constraint from [constraintErrors] into the error
  * that constraint maps to.
  */
-abstract class DatabaseFormDataManager : FormDataManager(), KoinComponent {
+abstract class DatabaseFormDataManager : FormDataManager() {
 
-    protected val db: OctaviusClient by inject()
+    protected val db: OctaviusClient get() = Database.client
 
     /**
      * Loads the record with [id] according to the mapping in [block] (the DSL from `FormLoader.kt`).
