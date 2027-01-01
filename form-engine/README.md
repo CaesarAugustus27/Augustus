@@ -220,8 +220,8 @@ override fun initData(payload: Map<String, Any?>): Map<String, Any?>? {
   Rows come back in `orderBy` order, and in no particular order without it.
 - `id` is the primary key of the main table. `idColumn("uuid")` names another column.
 
-With a `null` id, `loadData` skips the query and returns an empty map, which is what a new record needs. If the query
-fails or no row matches, it shows a dialog and returns `null`. `initData` passes that on, and the form ends in
+With a `null` id, `loadData` skips the query and returns an empty map, which is what a new record needs. If no row
+matches, it shows a dialog and returns `null`. `initData` passes that on, and the form ends in
 `FormLoadState.Failed`:
 
 ```kotlin

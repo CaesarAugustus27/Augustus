@@ -18,6 +18,7 @@ import io.github.octaviusframework.form.control.ControlContext
 import io.github.octaviusframework.form.control.ControlDependency
 import io.github.octaviusframework.form.control.ControlState
 import io.github.octaviusframework.form.localization.FormTr
+import org.octavius.error.showError
 import org.octavius.localization.Tr
 import org.octavius.theme.FormSpacing
 
@@ -102,8 +103,8 @@ abstract class AsyncPaginatedDropdownControl<T : Any>(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                // A message in the menu, not a dialog: with a network source a failed query happens while
-                // typing, and a modal would then close the form under the user.
+                // The message stays in the menu after the dialog is closed.
+                showError(e)
                 loadError = e.message ?: e.toString()
             }
         }
@@ -128,6 +129,7 @@ abstract class AsyncPaginatedDropdownControl<T : Any>(
                         } catch (e: CancellationException) {
                             throw e
                         } catch (e: Exception) {
+                            showError(e)
                             loadError = e.message ?: e.toString()
                             // Turn loading off. The scroll position has not changed, so the same condition
                             // would be met immediately and the same query would go out in a loop. Only a
@@ -241,6 +243,8 @@ abstract class AsyncPaginatedDropdownControl<T : Any>(
         OptionsList(
             options = options,
             isRequired = isRequired,
+            // After an error nobody knows whether there are results.
+            showNoResults = errorMessage == null,
             onOptionSelected = onOptionSelected
         )
 
@@ -256,6 +260,7 @@ abstract class AsyncPaginatedDropdownControl<T : Any>(
     private fun OptionsList(
         options: List<DropdownOption<T>>,
         isRequired: Boolean,
+        showNoResults: Boolean,
         onOptionSelected: (DropdownOption<T>?) -> Unit
     ) {
         // The "null" option (no selection), only if the control is not required
@@ -267,7 +272,7 @@ abstract class AsyncPaginatedDropdownControl<T : Any>(
             HorizontalDivider()
         }
 
-        if (options.isEmpty()) {
+        if (options.isEmpty() && showNoResults) {
             DropdownMenuItem(
                 enabled = false,
                 text = {

@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import org.octavius.error.rememberSupervisedCoroutineScope
+import org.octavius.error.showError
 import io.github.octaviusframework.form.control.*
 import io.github.octaviusframework.form.control.RenderNormalLabel
 import io.github.octaviusframework.form.localization.FormTr
@@ -79,15 +80,14 @@ abstract class DropdownControlBase<T : Any>(
         LaunchedEffect(controlState.value.value, resolvedText) {
             val value = controlState.value.value
             if (value != null && controlState.displayText.value == null) {
-                // Resolving the label happens without the user, right when the form opens, and there is
-                // nowhere to show an error - the menu is closed. Instead of crashing the application or
-                // flooding it with dialogs for several rows at once, a placeholder text stays; the message
-                // shows up only once the list is opened.
+                // The menu is closed and has nowhere to show an error, and the placeholder text alone would look
+                // as if the field had no value.
                 controlState.displayText.value = try {
                     resolveDisplayText(value) ?: ""
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
+                    showError(e)
                     ""
                 }
             }

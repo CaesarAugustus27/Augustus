@@ -1,8 +1,6 @@
 package io.github.octaviusframework.form.database
 
 import io.github.octaviusframework.client.OctaviusClient
-import io.github.octaviusframework.client.DataResult
-import io.github.octaviusframework.client.dbResult
 import io.github.octaviusframework.form.PathResolver
 import io.github.octaviusframework.form.database.localization.FormDatabaseTr
 import io.github.octaviusframework.identifier.CaseConvention
@@ -211,9 +209,8 @@ class DataLoaderBuilder internal constructor(private val db: OctaviusClient) : M
     /**
      * Loads the record with [id] in a single query.
      *
-     * @return Values under control names, or an empty map when [id] is `null` (new record). `null` when
-     *   loading failed: the database reported an error or there is no record with that id. A dialog shows
-     *   the reason.
+     * @return Values under control names, or an empty map when [id] is `null` (new record). `null` when there
+     *   is no record with that id, which a dialog says.
      */
     internal fun execute(id: Any?): Map<String, Any?>? {
         check(::mainTableName.isInitialized) { "Main table must be defined using from()" }
@@ -227,22 +224,14 @@ class DataLoaderBuilder internal constructor(private val db: OctaviusClient) : M
         val joinsStr = topScope.joins.joinToString(" ")
 
         // Assemble the final, single query
-        val query = dbResult {
-            db.select(*topScope.fieldExpressions.toTypedArray())
-                .from("$mainTable $joinsStr".trim())
-                .where("$mainTableAlias.$idColumn = @id")
-                .fetchObject<Map<String, Any?>>("id" to id)
-        }
+        val record = db.select(*topScope.fieldExpressions.toTypedArray())
+            .from("$mainTable $joinsStr".trim())
+            .where("$mainTableAlias.$idColumn = @id")
+            .fetchObject<Map<String, Any?>>("id" to id)
 
-        return when (query) {
-            is DataResult.Success -> query.value ?: run {
-                GlobalDialogManager.show(ErrorDialogConfig(Tr.Dialog.error(), FormDatabaseTr.Load.notFound(id)))
-                null
-            }
-            is DataResult.Failure -> {
-                GlobalDialogManager.show(ErrorDialogConfig(query.error))
-                null
-            }
+        if (record == null) {
+            GlobalDialogManager.show(ErrorDialogConfig(Tr.Dialog.error(), FormDatabaseTr.Load.notFound(id)))
         }
+        return record
     }
 }

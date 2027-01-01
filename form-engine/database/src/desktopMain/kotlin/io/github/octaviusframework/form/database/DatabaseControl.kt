@@ -1,15 +1,11 @@
 package io.github.octaviusframework.form.database
 
-import io.github.octaviusframework.client.DataResult
 import io.github.octaviusframework.client.OctaviusClient
-import io.github.octaviusframework.client.dbResult
 import io.github.octaviusframework.client.query.QueryFragment
 import io.github.octaviusframework.client.query.withParam
 import io.github.octaviusframework.driver.concurrent.OctaviusDispatchers
 import kotlinx.coroutines.withContext
 import org.octavius.database.Database
-import org.octavius.dialog.ErrorDialogConfig
-import org.octavius.dialog.GlobalDialogManager
 import io.github.octaviusframework.form.control.ControlAction
 import io.github.octaviusframework.form.control.ControlDependency
 import io.github.octaviusframework.form.control.selection.dropdown.AsyncPaginatedDropdownControl
@@ -72,57 +68,32 @@ class DatabaseControl(
      * proper cache is the state keyed by path.
      */
     override suspend fun resolveDisplayText(value: Int): String? = withContext(OctaviusDispatchers.Virtual) {
-        // Nullable T on purpose: the row may have disappeared from under the saved id, and with a non-null
-        // type a missing row and NULL throw an exception that dbResult does not turn into a Failure.
-        val result = dbResult {
-            db.select(displayColumn).fromSubquery(query.sql).where("$idColumn = @selectedId")
-                .fetchField<String?>(query.params + ("selectedId" to value))
-        }
-
-        when (result) {
-            is DataResult.Failure -> {
-                GlobalDialogManager.show(ErrorDialogConfig(result.error))
-                null
-            }
-
-            is DataResult.Success<String?> -> result.value
-        }
+        // Nullable T on purpose: the row may have disappeared from under the saved id.
+        db.select(displayColumn).fromSubquery(query.sql).where("$idColumn = @selectedId")
+            .fetchField<String?>(query.params + ("selectedId" to value))
     }
 
-    override suspend fun loadPage(searchQuery: String, page: Long): DropdownPage<Int> {
-        return withContext(OctaviusDispatchers.Virtual) {
+    override suspend fun loadPage(searchQuery: String, page: Long): DropdownPage<Int> =
+        withContext(OctaviusDispatchers.Virtual) {
             val search = buildSearchFilter(searchQuery)
 
             // Fetch one row more than the page: if it came, there is more to load.
-            val optionsResult = dbResult {
-                db.select("*").fromSubquery(query.sql)
-                    .where(search.sql)
-                    .orderBy("$orderBy, $idColumn")
-                    .limit(pageSize + 1)
-                    .offset(page * pageSize)
-                    .fetchObjects<Map<String, Any?>>(params = query.params + search.params)
-            }
+            val rows = db.select("*").fromSubquery(query.sql)
+                .where(search.sql)
+                .orderBy("$orderBy, $idColumn")
+                .limit(pageSize + 1)
+                .offset(page * pageSize)
+                .fetchObjects<Map<String, Any?>>(params = query.params + search.params)
 
-            when (optionsResult) {
-                is DataResult.Success -> {
-                    val rows = optionsResult.value
-                    val mappedOptions = rows.take(pageSize.toInt()).map { row ->
-                        DropdownOption(
-                            value = row[idColumn] as Int,
-                            displayText = row[displayColumn] as String,
-                            payload = row
-                        )
-                    }
-                    DropdownPage(mappedOptions, hasMore = rows.size > pageSize)
-                }
-
-                is DataResult.Failure -> {
-                    GlobalDialogManager.show(ErrorDialogConfig(optionsResult.error))
-                    DropdownPage(emptyList(), hasMore = false)
-                }
+            val options = rows.take(pageSize.toInt()).map { row ->
+                DropdownOption(
+                    value = row[idColumn] as Int,
+                    displayText = row[displayColumn] as String,
+                    payload = row
+                )
             }
+            DropdownPage(options, hasMore = rows.size > pageSize)
         }
-    }
 
     private fun buildSearchFilter(searchQuery: String): QueryFragment {
         if (searchQuery.isBlank()) return QueryFragment("")

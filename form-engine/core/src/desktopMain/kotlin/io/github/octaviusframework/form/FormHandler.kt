@@ -86,9 +86,9 @@ class FormHandler(
      * creates the control states from them.
      *
      * Every failure ends in [FormLoadState.Failed]:
-     * - `null` from `initData` is an expected failure (database) that the data manager has already shown;
-     * - an exception is a bug in the form's code, e.g. [InitDataException] for data that does not fit the
-     *   schema, so it goes to the error dialog and to the log.
+     * - `null` from `initData` is an expected failure (no such record) that the data manager has already shown;
+     * - an exception is a failed query or a bug in the form's code, e.g. [InitDataException] for data that does
+     *   not fit the schema, so it goes to the error dialog and to the log.
      */
     private fun loadData() {
         handlerScope.launch {
