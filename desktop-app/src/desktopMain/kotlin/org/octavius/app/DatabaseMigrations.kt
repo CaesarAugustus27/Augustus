@@ -27,9 +27,8 @@ private const val HISTORY_TABLE = "octavius_migration_history"
  */
 fun migrateDatabase(dataSource: DataSource, featureSchemas: List<String>) {
     val databaseName = currentDatabaseName(dataSource)
-    for (schema in listOf(PUBLIC_SCHEMA) + featureSchemas) {
-        OctaviusMigrator(dataSource, migratorConfig(schema, databaseName)).migrate()
-    }
+    val schemas = listOf(PUBLIC_SCHEMA) + featureSchemas
+    OctaviusMigrator.migrateAll(dataSource, schemas.map { migratorConfig(it, databaseName) })
 }
 
 /**
